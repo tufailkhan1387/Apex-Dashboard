@@ -66,7 +66,9 @@ jobs:
         run: |
           install -m 700 -d ~/.ssh
           (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy; printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts)
-          remote() { ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "$TARGET" "$@"; }
+          remote() { ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 -o ConnectTimeout=20 "$TARGET" "$@"; }
+          # GitHub runners sometimes time out reaching the server; wait for a connection first.
+          for try in 1 2 3 4 5 6; do remote true && break; [ "$try" -lt 6 ] || exit 1; sleep 20; done
           remote "rm -rf $BASE_DIR/stage && mkdir -m 700 $BASE_DIR/stage && tar --no-same-permissions -C $BASE_DIR/stage -xzf -" < release.tgz
           remote "bash -l $BASE_DIR/stage/deploy-remote.sh" < /dev/null
 
