@@ -1,0 +1,961 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  DOCTOR
+  SUPER_ADMIN
+  CLINIC_STAFF
+}
+
+enum ClinicStaffRole {
+  RECEPTIONIST
+  CLINIC_ADMINISTRATOR
+  OFFICE_MANAGER
+  APPOINTMENT_COORDINATOR
+  NURSE
+  BILLING
+  ADDITIONAL_DOCTOR
+}
+
+enum ClinicMemberStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AppointmentStatus {
+  CONFIRMED
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum AppointmentMode {
+  IN_CLINIC
+  VIDEO_CALL
+}
+
+enum AppointmentSource {
+  AI_AGENT
+  MANUAL
+}
+
+enum MessageChannel {
+  EMAIL
+  SMS
+}
+
+enum MessageStatus {
+  DELIVERED
+  SCHEDULED
+  OPENED
+}
+
+enum AppointmentReminderKind {
+  THREE_DAYS
+  TWENTY_FOUR_HOURS
+  SIX_HOURS
+}
+
+enum AppointmentReminderStatus {
+  SCHEDULED
+  SENT
+  FAILED
+  SKIPPED
+  CANCELLED
+}
+
+enum AppointmentInvoiceStatus {
+  PENDING
+  SENT
+  PAID
+  FAILED
+}
+
+enum SubscriptionPaymentStatus {
+  PAID
+  REFUNDED
+  FAILED
+}
+
+enum VoiceCallDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum VoiceCallStatus {
+  RINGING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+enum EmergencyEscalationStatus {
+  DETECTED
+  NOTIFIED
+  NOTIFICATION_FAILED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  /** Optional contact phone for the account holder (admin / patient / staff). Doctors also keep clinic contact on DoctorProfile. */
+  phone             String   @default("")
+  /** Public path under /uploads/user-photos (Super Admin and other account avatars). */
+  photoUrl          String   @default("")
+  role         Role
+  reference    String   @unique
+  isActive          Boolean  @default(true)
+  /** Set when the account email was verified (public signup OTP or admin/demo provisioning). */
+  emailVerifiedAt   DateTime?
+  stripeCustomerId  String?  @unique
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  passwordResetTokens  PasswordResetToken[]
+  loginOtps            LoginOtp[]
+  appointmentManageOtps AppointmentManageOtp[]
+  appointmentManageSessions AppointmentManageSession[]
+  doctorProfile        DoctorProfile?
+  patientAppointments  Appointment[] @relation("PatientAppointments")
+  doctorAppointments   Appointment[] @relation("DoctorAppointments")
+  followUpMessages     FollowUpMessage[]
+  medicalHistory       PatientMedicalHistory?
+  medicalRecords       PatientMedicalRecord[]
+  activities           PatientActivity[]
+  doctorNotifications  DoctorNotification[] @relation("DoctorNotifications")
+  voiceCallsAsPatient  VoiceCall[] @relation("PatientVoiceCalls")
+  voiceCallsAsDoctor   VoiceCall[] @relation("DoctorVoiceCalls")
+  patientRecordRequests RecordRequest[] @relation("PatientRecordRequests")
+  doctorRecordRequests  RecordRequest[] @relation("DoctorRecordRequests")
+  subscriptions         Subscription[]
+  aiMinutePurchases     AiMinutePurchase[]
+  patientClinicalNotes  ClinicalNote[] @relation("PatientClinicalNotes")
+  doctorClinicalNotes   ClinicalNote[] @relation("DoctorClinicalNotes")
+  patientPrescriptions  DoctorPrescription[] @relation("PatientPrescriptions")
+  doctorPrescriptions   DoctorPrescription[] @relation("DoctorPrescriptions")
+  ownedClinicMembers    ClinicTeamMember[] @relation("ClinicTeamOwner")
+  clinicMemberships     ClinicTeamMember[] @relation("ClinicTeamMemberUser")
+  /** Canonical patient phone identity used to prevent duplicate PATIENT users. */
+  patientPhoneIdentity  PatientPhoneIdentity?
+  clinicEmergencyEscalations EmergencyEscalation[] @relation("ClinicEmergencyEscalations")
+  patientEmergencyEscalations EmergencyEscalation[] @relation("PatientEmergencyEscalations")
+  emergencyAlertRecipients    EmergencyEscalation[] @relation("EmergencyAlertRecipients")
+  clinicKnowledgeBase         ClinicKnowledgeBase?
+  epicConnection              EpicConnection?
+  epicOAuthStates             EpicOAuthState[]
+
+  @@index([role])
+  @@index([isActive])
+  @@index([phone])
+  @@map("users")
+}
+
+/** Per-clinic Epic FHIR OAuth tokens (encrypted at rest). */
+model EpicConnection {
+  id                    String    @id @default(cuid())
+  doctorUserId          String    @unique
+  doctorUser            User      @relation(fields: [doctorUserId], references: [id], onDelete: Cascade)
+  fhirBaseUrl           String
+  accessTokenEncrypted  String
+  refreshTokenEncrypted String    @default("")
+  tokenType             String    @default("Bearer")
+  scope                 String    @default("")
+  expiresAt             DateTime?
+  patientFhirId         String    @default("")
+  encounterFhirId       String    @default("")
+  fhirUser              String    @default("")
+  connectedAt           DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([fhirBaseUrl])
+  @@map("epic_connections")
+}
+
+/** Short-lived OAuth state + PKCE verifier for Epic connect flow. */
+model EpicOAuthState {
+  id            String   @id @default(cuid())
+  state         String   @unique
+  codeVerifier  String
+  doctorUserId  String
+  doctorUser    User     @relation(fields: [doctorUserId], references: [id], onDelete: Cascade)
+  returnPath    String   @default("/doctor/clinic")
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  @@index([doctorUserId])
+  @@index([expiresAt])
+  @@map("epic_oauth_states")
+}
+
+/**
+ * One normalized phone → one patient. phoneKey is digits from normalizePhone
+ * (e.g. 15551234567). Empty phones are not stored here.
+ */
+model PatientPhoneIdentity {
+  id               String   @id @default(cuid())
+  phoneKey         String   @unique
+  normalizedPhone  String
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([normalizedPhone])
+  @@map("patient_phone_identities")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+/**
+ * Pending public signup awaiting email OTP. Account User rows are created only after verify.
+ * role is restricted to PATIENT | DOCTOR in application code (never SUPER_ADMIN).
+ */
+model RegistrationOtp {
+  id           String    @id @default(cuid())
+  email        String
+  fullName     String
+  passwordHash String
+  role         Role
+  codeHash     String
+  expiresAt    DateTime
+  usedAt       DateTime?
+  attempts     Int       @default(0)
+  createdAt    DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@index([expiresAt])
+  @@map("registration_otps")
+}
+
+/** Login / admin-login email 2FA. Separate from registration and booking OTPs. */
+model LoginOtp {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+  @@map("login_otps")
+}
+
+/**
+ * Email OTP for phone/voice appointment manage (cancel/reschedule).
+ * Separate from booking OTP, registration OTP, and login 2FA.
+ */
+model AppointmentManageOtp {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+  @@map("appointment_manage_otps")
+}
+
+/** Short-lived session after manage OTP verify. Required for list/cancel/reschedule. */
+model AppointmentManageSession {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+  @@map("appointment_manage_sessions")
+}
+
+model Specialty {
+  id          String          @id
+  name        String
+  description String
+  sortOrder   Int             @default(0)
+  doctors     DoctorProfile[]
+
+  @@map("specialties")
+}
+
+model DoctorProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialtyId       String
+  specialty         Specialty @relation(fields: [specialtyId], references: [id])
+  subSpecialty      String   @default("")
+  qualifications    String[] @default([])
+  certifications    String[] @default([])
+  experienceYears   Int
+  rating            Float    @default(0)
+  reviews           Int      @default(0)
+  /** Hospital / clinic name shown to patients and Synthflow. */
+  clinic            String
+  fee               String
+  /** ISO currency code for consultation fee (e.g. USD, PKR). */
+  feeCurrency       String   @default("USD")
+  consultationType  String   @default("In clinic")
+  /** Services offered (e.g. General consult, Follow-up). */
+  consultationServices String[] @default([])
+  languages         String[]
+  /** Optional contact phone for the doctor (not the clinic AI number). */
+  phone             String   @default("")
+  /** Which patient SMS messages this clinic sends. Missing keys stay enabled. */
+  smsPreferences    Json?
+  /** ISO country code used for clinic emergency handling (default United States). */
+  emergencyCountryCode String @default("US")
+  /** Local emergency services number for the selected country (editable). */
+  emergencyNumber      String @default("911")
+  /** User id that should receive clinic emergency alerts. Empty = clinic doctor. */
+  emergencyAlertRecipientUserId String @default("")
+  /** Public path to profile photo under /uploads/doctor-photos. */
+  photoUrl          String   @default("")
+  /** Professional bio shown when a patient asks about the doctor. */
+  about             String
+  areasOfExpertise  String[] @default([])
+  location          String   @default("")
+  /** Always the configured clinic US time zone. Weekly hours are interpreted in this zone. */
+  timezone          String   @default("America/Los_Angeles")
+  /** Weekly available days/timings: [{ day, enabled, startTime, endTime }]. */
+  weeklyHours       Json?
+  /** Super Admin verification — only verified doctors sync to Synthflow. */
+  isVerified        Boolean  @default(false)
+  verifiedAt        DateTime?
+  verifiedByAdminId String?
+  verificationNote  String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  availability AvailabilitySlot[]
+
+  @@index([specialtyId])
+  @@index([clinic])
+  @@index([isVerified])
+  @@map("doctor_profiles")
+}
+
+model AvailabilitySlot {
+  id          String        @id @default(cuid())
+  doctorId    String
+  doctor      DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  startsAt    DateTime
+  isBooked    Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  appointment Appointment?
+
+  @@unique([doctorId, startsAt])
+  @@index([doctorId, startsAt])
+  @@index([startsAt, isBooked])
+  @@map("availability_slots")
+}
+
+model Appointment {
+  id              String            @id @default(cuid())
+  reference       String            @unique
+  patientId       String
+  patient         User              @relation("PatientAppointments", fields: [patientId], references: [id], onDelete: Cascade)
+  doctorUserId    String
+  doctorUser      User              @relation("DoctorAppointments", fields: [doctorUserId], references: [id], onDelete: Cascade)
+  /** Null after cancel so the calendar slot can be booked again (slotId is unique when set). */
+  slotId          String?           @unique
+  slot            AvailabilitySlot? @relation(fields: [slotId], references: [id], onDelete: Restrict)
+  startsAt        DateTime
+  durationMinutes Int               @default(30)
+  mode            AppointmentMode   @default(IN_CLINIC)
+  reason          String            @default("")
+  fee             String
+  clinic          String
+  specialtyName   String
+  status          AppointmentStatus @default(CONFIRMED)
+  /** Booking channel. Existing appointments are backfilled as AI_AGENT. */
+  source          AppointmentSource @default(AI_AGENT)
+  /** Optional internal notes entered when the clinic books the appointment. */
+  notes           String            @default("")
+  /** Mobile number the patient gave when this visit was booked. Reminders text this number. */
+  bookingPhone    String            @default("")
+  /** Prior visit this appointment follows up on (doctor-scheduled return visit). */
+  followUpOfId    String?
+  followUpOf      Appointment?      @relation("AppointmentFollowUps", fields: [followUpOfId], references: [id], onDelete: SetNull)
+  followUps       Appointment[]     @relation("AppointmentFollowUps")
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  followUpMessages FollowUpMessage[]
+  voiceCalls       VoiceCall[]
+  otps             AppointmentOtp[]
+  reminders        AppointmentReminder[]
+  invoice          AppointmentInvoice?
+  recordRequest    RecordRequest?
+  medicalRecords   PatientMedicalRecord[]
+  clinicalNotes    ClinicalNote[]
+  prescriptions    DoctorPrescription[]
+  statusEvents     AppointmentStatusEvent[]
+
+  @@index([patientId, startsAt])
+  @@index([doctorUserId, startsAt])
+  @@index([status])
+  @@index([followUpOfId])
+  @@map("appointments")
+}
+
+/** One-time code for a voice booking. The appointment stays pending until this code is verified. */
+model AppointmentOtp {
+  id            String      @id @default(cuid())
+  phone         String
+  codeHash      String
+  expiresAt     DateTime
+  usedAt        DateTime?
+  attempts      Int         @default(0)
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@index([phone, createdAt])
+  @@index([appointmentId])
+  @@index([expiresAt])
+  @@map("appointment_otps")
+}
+
+/** SMS reminder queued from the appointment instant in the clinic US time zone. */
+model AppointmentReminder {
+  id            String                    @id @default(cuid())
+  appointmentId String
+  appointment   Appointment               @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  kind          AppointmentReminderKind
+  phone         String
+  scheduledFor  DateTime
+  sentAt        DateTime?
+  status        AppointmentReminderStatus @default(SCHEDULED)
+  attempts      Int                       @default(0)
+  error         String                    @default("")
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  @@unique([appointmentId, kind])
+  @@index([status, scheduledFor])
+  @@map("appointment_reminders")
+}
+
+/** One Stripe invoice for a visit. The patient pays through the hosted invoice link. */
+model AppointmentInvoice {
+  id               String                   @id @default(cuid())
+  appointmentId    String                   @unique
+  appointment      Appointment              @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patientId        String
+  doctorUserId     String
+  amountCents      Int
+  currency         String                   @default("usd")
+  status           AppointmentInvoiceStatus @default(PENDING)
+  stripeCustomerId String                   @default("")
+  stripeInvoiceId  String                   @default("")
+  hostedInvoiceUrl String                   @default("")
+  phone            String                   @default("")
+  smsError         String                   @default("")
+  sentAt           DateTime?
+  paidAt           DateTime?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+
+  @@index([doctorUserId, status])
+  @@index([stripeInvoiceId])
+  @@map("appointment_invoices")
+}
+
+/** Doctor-written visit note on a patient profile. */
+model ClinicalNote {
+  id            String       @id @default(cuid())
+  patientId     String
+  patient       User         @relation("PatientClinicalNotes", fields: [patientId], references: [id], onDelete: Cascade)
+  doctorUserId  String
+  doctorUser    User         @relation("DoctorClinicalNotes", fields: [doctorUserId], references: [id], onDelete: Cascade)
+  appointmentId String?
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  body          String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([patientId, createdAt])
+  @@index([doctorUserId, createdAt])
+  @@map("clinical_notes")
+}
+
+/** Doctor-written prescription, separate from an uploaded prescription file. */
+model DoctorPrescription {
+  id            String       @id @default(cuid())
+  patientId     String
+  patient       User         @relation("PatientPrescriptions", fields: [patientId], references: [id], onDelete: Cascade)
+  doctorUserId  String
+  doctorUser    User         @relation("DoctorPrescriptions", fields: [doctorUserId], references: [id], onDelete: Cascade)
+  appointmentId String?
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  medication    String
+  dosage        String       @default("")
+  instructions  String       @default("")
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([patientId, createdAt])
+  @@index([doctorUserId, createdAt])
+  @@map("doctor_prescriptions")
+}
+
+/** History of appointment status changes for the patient timeline. */
+model AppointmentStatusEvent {
+  id            String      @id @default(cuid())
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patientId     String
+  doctorUserId  String
+  fromStatus    String      @default("")
+  toStatus      String
+  occurredAt    DateTime    @default(now())
+  createdAt     DateTime    @default(now())
+
+  @@index([patientId, occurredAt])
+  @@index([appointmentId, occurredAt])
+  @@map("appointment_status_events")
+}
+
+model FollowUpMessage {
+  id            String         @id @default(cuid())
+  patientId     String
+  patient       User           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointmentId String?
+  appointment   Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  kind          String
+  channel       MessageChannel
+  status        MessageStatus
+  subject       String
+  preview       String
+  sentAt        DateTime
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@unique([appointmentId, kind])
+  @@index([patientId, sentAt])
+  @@map("follow_up_messages")
+}
+
+model PatientMedicalHistory {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  age           Int?
+  gender        String   @default("")
+  bloodGroup    String   @default("")
+  phone         String   @default("")
+  symptoms      String   @default("")
+  conditions    String[] @default([])
+  allergies     String[] @default([])
+  medications   String[] @default([])
+  surgeries     String[] @default([])
+  familyHistory String[] @default([])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([phone])
+  @@map("patient_medical_histories")
+}
+
+model PatientMedicalRecord {
+  id              String         @id @default(cuid())
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointmentId   String?
+  appointment     Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  recordRequestId String?
+  recordRequest   RecordRequest? @relation(fields: [recordRequestId], references: [id], onDelete: SetNull)
+  fileName        String
+  category        String
+  mimeType        String
+  sizeBytes       Int
+  storagePath     String
+  uploadedBy      String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([appointmentId, createdAt])
+  @@map("patient_medical_records")
+}
+
+/** Secure link a doctor sends so the patient can upload records for one appointment. */
+model RecordRequest {
+  id            String                 @id @default(cuid())
+  tokenHash     String                 @unique
+  appointmentId String                 @unique
+  appointment   Appointment            @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patientId     String
+  patient       User                   @relation("PatientRecordRequests", fields: [patientId], references: [id], onDelete: Cascade)
+  doctorUserId  String
+  doctorUser    User                   @relation("DoctorRecordRequests", fields: [doctorUserId], references: [id], onDelete: Cascade)
+  phone         String
+  status        String                 @default("sent")
+  smsSent       Boolean                @default(false)
+  smsError      String                 @default("")
+  expiresAt     DateTime
+  openedAt      DateTime?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  records       PatientMedicalRecord[]
+
+  @@index([patientId])
+  @@index([doctorUserId])
+  @@map("record_requests")
+}
+
+model PatientActivity {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String
+  label      String
+  detail     String
+  relatedId  String?
+  occurredAt DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([userId, occurredAt])
+  @@index([userId, type, relatedId])
+  @@map("patient_activities")
+}
+
+model DoctorNotification {
+  id           String    @id @default(cuid())
+  doctorUserId String
+  doctorUser   User      @relation("DoctorNotifications", fields: [doctorUserId], references: [id], onDelete: Cascade)
+  kind         String
+  eventType    String
+  title        String
+  detail       String
+  relatedId    String?
+  occurredAt   DateTime
+  readAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([doctorUserId, eventType, relatedId])
+  @@index([doctorUserId, occurredAt])
+  @@index([doctorUserId, readAt])
+  @@map("doctor_notifications")
+}
+
+model VoiceCall {
+  id              String             @id @default(cuid())
+  synthflowCallId String?            @unique
+  direction       VoiceCallDirection @default(INBOUND)
+  status          VoiceCallStatus    @default(RINGING)
+  fromNumber      String             @default("")
+  toNumber        String             @default("")
+  /** Name captured from Synthflow extractors / lead, even when no patient account is linked. */
+  callerName      String             @default("")
+  patientId       String?
+  patient         User?              @relation("PatientVoiceCalls", fields: [patientId], references: [id], onDelete: SetNull)
+  doctorUserId    String?
+  doctorUser      User?              @relation("DoctorVoiceCalls", fields: [doctorUserId], references: [id], onDelete: SetNull)
+  appointmentId   String?
+  appointment     Appointment?       @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  modelId         String             @default("")
+  transcript      String             @default("")
+  recordingUrl    String?
+  durationSeconds Int?
+  endCallReason   String             @default("")
+  summary         String             @default("")
+  metadata        Json?
+  rawPayload      Json?
+  startedAt       DateTime?
+  endedAt         DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([fromNumber])
+  @@index([callerName])
+  @@index([patientId, createdAt])
+  @@index([doctorUserId, createdAt])
+  @@index([status, createdAt])
+  @@map("voice_calls")
+}
+
+/**
+ * Voice-agent emergency escalations. Kept separate from appointments —
+ * an emergency must never create or modify booking/OTP records.
+ */
+model EmergencyEscalation {
+  id                   String                    @id @default(cuid())
+  clinicDoctorUserId   String
+  clinicDoctor         User                      @relation("ClinicEmergencyEscalations", fields: [clinicDoctorUserId], references: [id], onDelete: Cascade)
+  patientId            String?
+  patient              User?                     @relation("PatientEmergencyEscalations", fields: [patientId], references: [id], onDelete: SetNull)
+  patientName          String                    @default("")
+  phone                String                    @default("")
+  callerPhone          String                    @default("")
+  synthflowCallId      String                    @default("")
+  reason               String
+  status               EmergencyEscalationStatus @default(DETECTED)
+  emergencyCountryCode String                    @default("US")
+  emergencyNumber      String                    @default("911")
+  alertRecipientUserId String?
+  alertRecipient       User?                     @relation("EmergencyAlertRecipients", fields: [alertRecipientUserId], references: [id], onDelete: SetNull)
+  alertRecipientName   String                    @default("")
+  /** Comma-separated channels that succeeded, e.g. in_app,email */
+  notificationChannel  String                    @default("")
+  notificationError    String                    @default("")
+  notifiedAt           DateTime?
+  metadata             Json?
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+
+  @@index([clinicDoctorUserId, createdAt])
+  @@index([status, createdAt])
+  @@index([synthflowCallId])
+  @@index([phone])
+  @@map("emergency_escalations")
+}
+
+/**
+ * Clinic Knowledge Base for the AI receptionist (My Clinic).
+ * Owned by the clinic doctor account — separate from DoctorProfile location/weeklyHours/services.
+ */
+model ClinicKnowledgeBase {
+  id                 String   @id @default(cuid())
+  doctorUserId       String   @unique
+  doctorUser         User     @relation(fields: [doctorUserId], references: [id], onDelete: Cascade)
+  /** physical | virtual | both */
+  clinicType         String   @default("physical")
+  /** [{ day, closed, openTime, closeTime }] — clinic open hours, not bookable slots. */
+  clinicHours        Json?
+  insuranceProviders String[] @default([])
+  addressLine1       String   @default("")
+  addressLine2       String   @default("")
+  addressCity        String   @default("")
+  addressState       String   @default("")
+  addressPostalCode  String   @default("")
+  addressCountry     String   @default("")
+  /** Optional map pin for physical / hybrid clinics (WGS84). */
+  latitude           Float?
+  longitude          Float?
+  directions         String   @default("")
+  availableServices  String[] @default([])
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([clinicType])
+  @@map("clinic_knowledge_base")
+}
+
+/** Singleton clinic phone-AI settings (id = "default"), mirrors restaurant Synthflow config. */
+model ClinicVoiceSettings {
+  id                 String    @id @default("default")
+  clinicName         String    @default("Qubetech AI Receptionist Clinic")
+  phoneNumber        String    @default("")
+  synthflowAgentId   String?
+  synthflowActionIds Json?
+  agentLanguage      String    @default("en")
+  agentVoiceId       String    @default("")
+  agentFirstMessage  String    @default("")
+  agentSystemPrompt  String    @default("")
+  voiceProvider      String    @default("synthflow")
+  synthflowSyncedAt  DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@map("clinic_voice_settings")
+}
+
+model SubscriptionPlan {
+  id               String       @id @default(cuid())
+  name             String
+  description      String       @default("")
+  amountCents      Int
+  currency         String       @default("usd")
+  billingCycle     BillingCycle @default(MONTHLY)
+  features         String[]     @default([])
+  stripeProductId  String
+  stripePriceId    String       @unique
+  isActive         Boolean      @default(true)
+  sortOrder        Int          @default(0)
+  trialDays        Int          @default(0)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  subscriptions    Subscription[]
+
+  @@index([isActive, sortOrder])
+  @@map("subscription_plans")
+}
+
+model Subscription {
+  id                     String             @id @default(cuid())
+  userId                 String
+  user                   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId                 String
+  plan                   SubscriptionPlan   @relation(fields: [planId], references: [id], onDelete: Restrict)
+  stripeCustomerId       String
+  stripeSubscriptionId   String             @unique
+  stripePriceId          String
+  status                 SubscriptionStatus @default(ACTIVE)
+  amountCents            Int
+  currency               String             @default("usd")
+  billingCycle           BillingCycle       @default(MONTHLY)
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  cancelAtPeriodEnd      Boolean            @default(false)
+  canceledAt             DateTime?
+  trialStart             DateTime?
+  trialEnd               DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  payments               SubscriptionPayment[]
+
+  @@index([userId, status])
+  @@index([planId, status])
+  @@index([stripeCustomerId])
+  @@map("subscriptions")
+}
+
+/**
+ * One-time AI call-minute top-up purchases (RingTable-style).
+ * Paid rows count toward purchased_minutes for the owning doctor.
+ * Usage is derived from VoiceCall.durationSeconds in the billing period — no separate ledger rows.
+ */
+model AiMinutePurchase {
+  id                      String    @id @default(cuid())
+  doctorUserId            String
+  doctorUser              User      @relation(fields: [doctorUserId], references: [id], onDelete: Cascade)
+  packId                  String
+  minutes                 Int
+  amountCents             Int
+  currency                String    @default("usd")
+  status                  String    @default("pending")
+  stripeCheckoutSessionId String?
+  mode                    String    @default("stripe")
+  paidAt                  DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@unique([stripeCheckoutSessionId])
+  @@index([doctorUserId, status])
+  @@index([doctorUserId, paidAt])
+  @@map("ai_minute_purchases")
+}
+
+/** Successful (and adjusted) Stripe invoice payments for doctor subscriptions. */
+model SubscriptionPayment {
+  id                     String                    @id @default(cuid())
+  subscriptionId         String?
+  subscription           Subscription?             @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  userId                 String?
+  planId                 String?
+  stripeInvoiceId        String                    @unique
+  stripePaymentIntentId  String                    @default("")
+  stripeSubscriptionId   String                    @default("")
+  invoiceNumber          String                    @default("")
+  amountCents            Int
+  currency               String                    @default("usd")
+  status                 SubscriptionPaymentStatus @default(PAID)
+  billingReason          String                    @default("")
+  paidAt                 DateTime
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+
+  @@index([paidAt])
+  @@index([userId, paidAt])
+  @@index([planId, paidAt])
+  @@index([status, paidAt])
+  @@map("subscription_payments")
+}
+
+/**
+ * Website contact / sales inquiries from doctors and clinic owners.
+ * Source defaults to "Web Form"; stage starts at "New" for Super Admin Inquiries.
+ */
+model Inquiry {
+  id          String   @id @default(cuid())
+  fullName    String
+  workEmail   String
+  phone       String
+  clinicName  String
+  role        String
+  specialty   String
+  country     String
+  inquiryType String
+  message     String
+  source      String   @default("Web Form")
+  stage       String   @default("New")
+  receivedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([stage, receivedAt])
+  @@index([workEmail])
+  @@index([receivedAt])
+  @@index([inquiryType])
+  @@map("inquiries")
+}
+
+/** Staff accounts belonging to a doctor's clinic (managed from Users / Team Members). */
+model ClinicTeamMember {
+  id               String             @id @default(cuid())
+  ownerDoctorUserId String
+  ownerDoctor      User               @relation("ClinicTeamOwner", fields: [ownerDoctorUserId], references: [id], onDelete: Cascade)
+  memberUserId     String
+  memberUser       User               @relation("ClinicTeamMemberUser", fields: [memberUserId], references: [id], onDelete: Cascade)
+  staffRole        ClinicStaffRole
+  status           ClinicMemberStatus @default(ACTIVE)
+  /** Permission flags: appointments, patients, medicalReports, callTranscriptions, followUps, invoices, availability, clinicSettings, teamMembers */
+  permissions      Json
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@unique([ownerDoctorUserId, memberUserId])
+  @@unique([memberUserId])
+  @@index([ownerDoctorUserId, status])
+  @@index([staffRole])
+  @@map("clinic_team_members")
+}
