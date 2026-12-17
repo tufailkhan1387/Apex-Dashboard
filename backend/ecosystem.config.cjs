@@ -1,8 +1,8 @@
-/** PM2 process file for aidoctor.toolkitpro.cloud (server cwd = app/). */
+/** PM2 process file for dashboard.apexrcmservices.com (server cwd = app/). */
 module.exports = {
   apps: [
     {
-      name: "aidoctor-api",
+      name: "apex-dashboard-api",
       script: "dist/index.js",
       cwd: __dirname,
       instances: 1,
