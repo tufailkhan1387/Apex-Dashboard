@@ -19,10 +19,10 @@ import {
   type ApiDoctorSlot,
 } from "@/lib/api";
 import { initials, statusTone } from "@/lib/mock-data";
+import { PremiumSelect } from "@/components/ui/premium-select";
 import {
   Search,
   Calendar,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Stethoscope,
@@ -757,34 +757,28 @@ function RescheduleDialog({
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="New date">
-              <select
-                className="h-11 w-full rounded-xl border border-transparent bg-input-fill px-3.5 text-sm"
+              <PremiumSelect
                 value={date}
-                onChange={(e) => {
-                  const next = e.target.value;
+                onValueChange={(next) => {
                   setDate(next);
                   setSlotId(slots.find((slot) => slot.date === next)?.id ?? "");
                 }}
-              >
-                {dates.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
+                options={dates.map((d) => ({ value: d, label: d }))}
+                size="md"
+                triggerClassName="border-transparent bg-input-fill text-sm font-medium"
+              />
             </Field>
             <Field label="New time">
-              <select
-                className="h-11 w-full rounded-xl border border-transparent bg-input-fill px-3.5 text-sm"
+              <PremiumSelect
                 value={slotId}
-                onChange={(e) => setSlotId(e.target.value)}
-              >
-                {times.map((slot) => (
-                  <option key={slot.id} value={slot.id}>
-                    {slot.time}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setSlotId}
+                options={times.map((slot) => ({
+                  value: slot.id,
+                  label: slot.time,
+                }))}
+                size="md"
+                triggerClassName="border-transparent bg-input-fill text-sm font-medium"
+              />
             </Field>
           </div>
         )}
@@ -812,20 +806,13 @@ function SelectPill({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="relative">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-12 w-full appearance-none rounded-xl border border-[#E0ECF1]/80 bg-white pl-4 pr-10 text-[13.5px] font-medium text-foreground outline-none focus:ring-2 focus:ring-[#51BFA7]/30"
-      >
-        {options.map((opt) => (
-          <option key={opt} value={opt}>
-            {opt}
-          </option>
-        ))}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-    </div>
+    <PremiumSelect
+      value={value}
+      onValueChange={onChange}
+      options={options.map((opt) => ({ value: opt, label: opt }))}
+      size="lg"
+      triggerClassName="border-[#E0ECF1]/80 bg-white font-medium"
+    />
   );
 }
 

@@ -14,6 +14,7 @@ import {
   type ApiAppointment,
   type ApiDoctorSlot,
 } from "@/lib/api";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 export function FollowUpDialog({
   parent,
@@ -120,43 +121,40 @@ export function FollowUpDialog({
         ) : (
           <>
             <Field label="Date">
-              <select
-                className="h-11 w-full rounded-xl border border-transparent bg-input-fill px-3.5 text-sm"
+              <PremiumSelect
                 value={date}
-                onChange={(e) => chooseDate(e.target.value)}
-              >
-                {dates.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
+                onValueChange={chooseDate}
+                options={dates.map((value) => ({ value, label: value }))}
+                size="md"
+                triggerClassName="border-transparent bg-input-fill text-sm font-medium"
+              />
             </Field>
             <Field label="Time">
-              <select
-                className="h-11 w-full rounded-xl border border-transparent bg-input-fill px-3.5 text-sm"
+              <PremiumSelect
                 value={slotId}
-                onChange={(e) => setSlotId(e.target.value)}
-              >
-                {times.map((slot) => (
-                  <option key={slot.id} value={slot.id}>
-                    {slot.time}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setSlotId}
+                options={times.map((slot) => ({
+                  value: slot.id,
+                  label: slot.time,
+                }))}
+                size="md"
+                triggerClassName="border-transparent bg-input-fill text-sm font-medium"
+              />
             </Field>
           </>
         )}
 
         <Field label="Appointment type">
-          <select
-            className="h-11 w-full rounded-xl border border-transparent bg-input-fill px-3.5 text-sm"
+          <PremiumSelect
             value={mode}
-            onChange={(e) => setMode(e.target.value as ApiAppointment["mode"])}
-          >
-            <option value="In clinic">In clinic</option>
-            <option value="Video call">Video call</option>
-          </select>
+            onValueChange={(v) => setMode(v as ApiAppointment["mode"])}
+            options={[
+              { value: "In clinic", label: "In clinic" },
+              { value: "Video call", label: "Video call" },
+            ]}
+            size="md"
+            triggerClassName="border-transparent bg-input-fill text-sm font-medium"
+          />
         </Field>
 
         <Field label="Reason / follow-up details">

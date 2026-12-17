@@ -274,16 +274,23 @@ function DoctorClinicSetupPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-[#EEF6F7] via-white to-[#EAF4FB]">
+    <div className="clinic-setup min-h-dvh bg-gradient-to-b from-muted via-card to-secondary">
       <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 py-8 sm:px-6 sm:py-10">
         <div className="mb-8">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#21468F]">
+          <img
+            src="/images/apexrcm-logo.svg"
+            alt="ApexRCM Services"
+            className="mb-4 h-9 w-auto"
+            width={160}
+            height={36}
+          />
+          <p className="font-body text-[12px] font-semibold uppercase tracking-[0.14em] text-accent-foreground">
             Clinic onboarding
           </p>
-          <h1 className="mt-2 font-sans text-[28px] font-bold tracking-tight text-slate-900">
+          <h1 className="mt-2 font-heading text-[28px] font-bold tracking-tight text-primary">
             Set up your clinic
           </h1>
-          <p className="mt-1.5 text-[14px] text-slate-500">
+          <p className="mt-1.5 font-body text-[14px] font-normal text-muted-foreground">
             These details fill My Clinic automatically. You can edit them anytime after you open the
             dashboard.
           </p>
@@ -297,43 +304,50 @@ function DoctorClinicSetupPage() {
                 <div key={n} className="flex flex-1 items-center gap-2">
                   <div
                     className={cn(
-                      "grid size-8 place-items-center rounded-full text-[12px] font-bold",
-                      done || active
-                        ? "bg-[#21468F] text-white"
-                        : "bg-slate-200 text-slate-500",
+                      "grid size-8 place-items-center rounded-full font-body text-[12px] font-bold",
+                      done
+                        ? "bg-success text-success-foreground"
+                        : active
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground",
                     )}
                   >
-                    {done ? <Check className="size-4" strokeWidth={2.5} /> : n}
+                    {done ? <Check className="size-4 text-white" strokeWidth={2.5} /> : n}
                   </div>
                   {index < totalSteps - 1 ? (
-                    <div className={cn("h-0.5 flex-1 rounded-full", step > n ? "bg-[#21468F]" : "bg-slate-200")} />
+                    <div
+                      className={cn(
+                        "h-0.5 flex-1 rounded-full",
+                        step > n ? "bg-success" : "bg-muted",
+                      )}
+                    />
                   ) : null}
                 </div>
               );
             })}
           </div>
-          <p className="mt-3 text-[13px] font-medium text-slate-600">
+          <p className="mt-3 font-body text-[13px] font-medium text-muted-foreground">
             Step {Math.min(step, totalSteps)} of {totalSteps} — {progressLabel}
           </p>
         </div>
 
         {error ? (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mb-4 rounded-xl border border-destructive/25 bg-destructive/10 px-4 py-3 font-body text-sm text-destructive">
             {error}
           </div>
         ) : null}
 
         {loading ? (
-          <div className="rounded-2xl border border-[#E0ECF1] bg-white px-5 py-10 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-border bg-card px-5 py-10 text-center font-body text-sm text-muted-foreground">
             Loading clinic setup…
           </div>
         ) : (
-          <div className="rounded-2xl border border-[#E0ECF1] bg-white p-5 shadow-sm sm:p-6">
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
             {step === 1 ? (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-slate-900">
-                  <Stethoscope className="size-4 text-[#21468F]" />
-                  <h2 className="text-[16px] font-semibold">Practice details</h2>
+                <div className="flex items-center gap-2">
+                  <Stethoscope className="size-4 text-primary" />
+                  <h2 className="font-heading text-[16px] font-bold text-primary">Practice details</h2>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Doctor name">
@@ -380,9 +394,11 @@ function DoctorClinicSetupPage() {
 
             {step === 2 ? (
               <div className="space-y-5">
-                <div className="flex items-center gap-2 text-slate-900">
-                  <Building2 className="size-4 text-[#21468F]" />
-                  <h2 className="text-[16px] font-semibold">Clinic type & open hours</h2>
+                <div className="flex items-center gap-2">
+                  <Building2 className="size-4 text-primary" />
+                  <h2 className="font-heading text-[16px] font-bold text-primary">
+                    Clinic type & open hours
+                  </h2>
                 </div>
                 <Field label="How do patients visit you?">
                   <div className="grid gap-2 sm:grid-cols-3">
@@ -394,14 +410,18 @@ function DoctorClinicSetupPage() {
                           type="button"
                           onClick={() => setClinicType(option.value)}
                           className={cn(
-                            "rounded-xl border px-3.5 py-3 text-left transition",
+                            "clinic-setup-option rounded-xl border px-3.5 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                             selected
-                              ? "border-[#51BFA7] bg-[#EEF6F7] ring-2 ring-[#51BFA7]/20"
-                              : "border-[#E0ECF1] bg-white hover:border-[#E0ECF1]",
+                              ? "border-success bg-accent ring-2 ring-success/20"
+                              : "border-border bg-card hover:border-success/40",
                           )}
                         >
-                          <p className="text-[13.5px] font-semibold text-slate-900">{option.label}</p>
-                          <p className="mt-0.5 text-[12px] text-slate-500">{option.description}</p>
+                          <p className="font-heading text-[13.5px] font-bold text-primary">
+                            {option.label}
+                          </p>
+                          <p className="mt-0.5 font-body text-[12px] font-normal text-muted-foreground">
+                            {option.description}
+                          </p>
                         </button>
                       );
                     })}
@@ -409,43 +429,49 @@ function DoctorClinicSetupPage() {
                 </Field>
 
                 <div>
-                  <p className="text-[12.5px] font-semibold text-slate-800">Clinic open hours</p>
-                  <p className="mt-0.5 text-[12px] text-slate-500">
+                  <p className="font-body text-[12.5px] font-semibold text-foreground">
+                    Clinic open hours
+                  </p>
+                  <p className="mt-0.5 font-body text-[12px] font-normal text-muted-foreground">
                     When the clinic is open for callers. Bookable appointment slots are set later under
                     Availability.
                   </p>
-                  <div className="mt-3 overflow-hidden rounded-xl border border-[#E0ECF1]">
-                    <div className="divide-y divide-slate-100">
+                  <div className="mt-3 overflow-hidden rounded-xl border border-border">
+                    <div className="divide-y divide-border">
                       {clinicHours.map((row) => (
                         <div
                           key={row.day}
-                          className="flex flex-wrap items-center gap-3 px-3 py-2.5 sm:px-4"
+                          className="flex flex-col gap-3 px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:px-4"
                         >
-                          <p className="w-24 text-[13px] font-semibold text-slate-800">{row.day}</p>
-                          <label className="inline-flex items-center gap-2 text-[12.5px] text-slate-700">
+                          <p className="w-full font-body text-[13px] font-semibold text-foreground sm:w-24">
+                            {row.day}
+                          </p>
+                          <label className="inline-flex items-center gap-2 font-body text-[12.5px] font-semibold text-foreground">
                             <input
                               type="checkbox"
                               checked={row.closed}
                               onChange={(e) => updateHour(row.day, { closed: e.target.checked })}
-                              className="size-4 rounded border-slate-300 text-[#21468F]"
+                              className="clinic-setup-check size-4 rounded border-border"
                             />
                             Closed
                           </label>
-                          <Input
-                            type="time"
-                            value={row.openTime}
-                            disabled={row.closed}
-                            onChange={(e) => updateHour(row.day, { openTime: e.target.value })}
-                            className="h-10 w-[11.5rem] max-w-none shrink-0 px-2.5"
-                          />
-                          <span className="text-[12px] text-slate-400">to</span>
-                          <Input
-                            type="time"
-                            value={row.closeTime}
-                            disabled={row.closed}
-                            onChange={(e) => updateHour(row.day, { closeTime: e.target.value })}
-                            className="h-10 w-[11.5rem] max-w-none shrink-0 px-2.5"
-                          />
+                          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:gap-3">
+                            <Input
+                              type="time"
+                              value={row.openTime}
+                              disabled={row.closed}
+                              onChange={(e) => updateHour(row.day, { openTime: e.target.value })}
+                              className="h-10 w-full max-w-none shrink-0 px-2.5 sm:w-[11.5rem]"
+                            />
+                            <span className="font-body text-[12px] text-muted-foreground">to</span>
+                            <Input
+                              type="time"
+                              value={row.closeTime}
+                              disabled={row.closed}
+                              onChange={(e) => updateHour(row.day, { closeTime: e.target.value })}
+                              className="h-10 w-full max-w-none shrink-0 px-2.5 sm:w-[11.5rem]"
+                            />
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -456,9 +482,9 @@ function DoctorClinicSetupPage() {
 
             {step === 3 ? (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-slate-900">
-                  <MapPin className="size-4 text-[#21468F]" />
-                  <h2 className="text-[16px] font-semibold">Clinic location</h2>
+                <div className="flex items-center gap-2">
+                  <MapPin className="size-4 text-primary" />
+                  <h2 className="font-heading text-[16px] font-bold text-primary">Clinic location</h2>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="sm:col-span-2">
@@ -518,17 +544,26 @@ function DoctorClinicSetupPage() {
               </div>
             ) : null}
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
               <Button
                 type="button"
                 variant="outline"
                 onClick={goBack}
                 disabled={step === 1 || saving}
+                className={cn(
+                  "border-border bg-card font-body font-semibold text-foreground",
+                  step === 1 && "opacity-40",
+                )}
               >
                 <ArrowLeft className="size-4" />
                 Back
               </Button>
-              <Button type="button" onClick={() => void goNext()} disabled={saving || loading}>
+              <Button
+                type="button"
+                onClick={() => void goNext()}
+                disabled={saving || loading}
+                className="font-body font-semibold"
+              >
                 {saving ? (
                   "Saving…"
                 ) : step === totalSteps || (step === 2 && !needsAddress) ? (

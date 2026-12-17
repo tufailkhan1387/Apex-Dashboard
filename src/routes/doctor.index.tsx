@@ -29,6 +29,7 @@ import {
   CardHeader,
   Avatar,
 } from "@/components/ui/primitives";
+import { PremiumSelect } from "@/components/ui/premium-select";
 import {
   doctorDashboardApi,
   formatApiError,
@@ -527,15 +528,17 @@ function DoctorDashboard() {
                   }
                   icon={<Calendar className="size-5" strokeWidth={2.2} />}
                   action={
-                    <select
+                    <PremiumSelect
                       value={trendsPeriod}
-                      onChange={(event) => setTrendsPeriod(event.target.value as TrendsPeriod)}
-                      className="h-9 w-full rounded-xl border border-border bg-card px-3 text-[12.5px] font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-[#51BFA7]/25 sm:w-auto"
-                    >
-                      <option value="week">This Week</option>
-                      <option value="month">This Month</option>
-                      <option value="quarter">This Quarter</option>
-                    </select>
+                      onValueChange={(v) => setTrendsPeriod(v as TrendsPeriod)}
+                      options={[
+                        { value: "week", label: "This Week" },
+                        { value: "month", label: "This Month" },
+                        { value: "quarter", label: "This Quarter" },
+                      ]}
+                      size="sm"
+                      className="w-full sm:w-auto"
+                    />
                   }
                 />
                 <div className="chart-box h-[180px] sm:h-[220px]">
@@ -626,15 +629,17 @@ function DoctorDashboard() {
                   subtitle="Patients by visit category"
                   icon={<Users className="size-5" strokeWidth={2.2} />}
                   action={
-                    <select
+                    <PremiumSelect
                       value={growthPeriod}
-                      onChange={(event) => setGrowthPeriod(event.target.value as GrowthPeriod)}
-                      className="h-9 w-full rounded-xl border border-border bg-card px-3 text-[12.5px] font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-[#51BFA7]/25 sm:w-auto"
-                    >
-                      <option value="month">This Month</option>
-                      <option value="lastMonth">Last Month</option>
-                      <option value="year">This Year</option>
-                    </select>
+                      onValueChange={(v) => setGrowthPeriod(v as GrowthPeriod)}
+                      options={[
+                        { value: "month", label: "This Month" },
+                        { value: "lastMonth", label: "Last Month" },
+                        { value: "year", label: "This Year" },
+                      ]}
+                      size="sm"
+                      className="w-full sm:w-auto"
+                    />
                   }
                 />
                 <div className="chart-box h-[180px] sm:h-[220px]">
@@ -707,14 +712,16 @@ function DoctorDashboard() {
                   subtitle="Consultation types"
                   icon={<Stethoscope className="size-5" strokeWidth={2.2} />}
                   action={
-                    <select
+                    <PremiumSelect
                       value={consultPeriod}
-                      onChange={(event) => setConsultPeriod(event.target.value as ConsultPeriod)}
-                      className="h-9 w-full rounded-xl border border-border bg-card px-3 text-[12.5px] font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-[#51BFA7]/25 sm:w-auto"
-                    >
-                      <option value="week">This Week</option>
-                      <option value="month">This Month</option>
-                    </select>
+                      onValueChange={(v) => setConsultPeriod(v as ConsultPeriod)}
+                      options={[
+                        { value: "week", label: "This Week" },
+                        { value: "month", label: "This Month" },
+                      ]}
+                      size="sm"
+                      className="w-full sm:w-auto"
+                    />
                   }
                 />
                 <div className="chart-box h-[180px] sm:h-[220px]">

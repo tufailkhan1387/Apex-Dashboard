@@ -20,6 +20,7 @@ import {
   type ApiTeamRoleOption,
 } from "@/lib/api";
 import { initials } from "@/lib/mock-data";
+import { PremiumSelect } from "@/components/ui/premium-select";
 import {
   Check,
   Pencil,
@@ -313,27 +314,27 @@ function DoctorTeamPage() {
               className="h-12 w-full rounded-xl border border-[#E0ECF1]/80 bg-white pl-11 pr-4 text-[13.5px] outline-none focus:ring-2 focus:ring-[#51BFA7]/30"
             />
           </div>
-          <select
+          <PremiumSelect
             value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="h-12 rounded-xl border border-[#E0ECF1]/80 bg-white px-4 text-[13.5px] font-medium outline-none focus:ring-2 focus:ring-[#51BFA7]/30"
-          >
-            <option value="all">All roles</option>
-            {roles.map((role) => (
-              <option key={role.id} value={role.id}>
-                {role.label}
-              </option>
-            ))}
-          </select>
-          <select
+            onValueChange={setRoleFilter}
+            options={[
+              { value: "all", label: "All roles" },
+              ...roles.map((role) => ({ value: role.id, label: role.label })),
+            ]}
+            size="lg"
+            triggerClassName="border-[#E0ECF1]/80 bg-white font-medium"
+          />
+          <PremiumSelect
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-12 rounded-xl border border-[#E0ECF1]/80 bg-white px-4 text-[13.5px] font-medium outline-none focus:ring-2 focus:ring-[#51BFA7]/30"
-          >
-            <option value="all">All statuses</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
+            onValueChange={setStatusFilter}
+            options={[
+              { value: "all", label: "All statuses" },
+              { value: "active", label: "Active" },
+              { value: "inactive", label: "Inactive" },
+            ]}
+            size="lg"
+            triggerClassName="border-[#E0ECF1]/80 bg-white font-medium"
+          />
         </div>
       </Panel>
 
@@ -524,17 +525,14 @@ function DoctorTeamPage() {
                 />
               </Field>
               <Field label="Team member role" required>
-                <select
+                <PremiumSelect
                   value={form.staffRole}
-                  onChange={(e) => applyRoleDefaults(e.target.value as ApiClinicStaffRole)}
-                  className="h-12 w-full rounded-xl border-2 border-transparent bg-input-fill px-4 text-[13.5px] outline-none focus-visible:border-[#51BFA7]/50 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-[#51BFA7]/15"
-                >
-                  {roles.map((role) => (
-                    <option key={role.id} value={role.id}>
-                      {role.label}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(v) => applyRoleDefaults(v as ApiClinicStaffRole)}
+                  options={roles.map((role) => ({ value: role.id, label: role.label }))}
+                  size="lg"
+                  triggerClassName="border-2 border-transparent bg-input-fill"
+                  required
+                />
               </Field>
               {selectedRole ? (
                 <p className="rounded-xl border border-[#E0ECF1] bg-[#EEF6F7]/80 px-3 py-2 text-[12.5px] text-slate-600">
@@ -568,16 +566,18 @@ function DoctorTeamPage() {
               </div>
 
               <Field label="Account status">
-                <select
+                <PremiumSelect
                   value={form.status}
-                  onChange={(e) =>
-                    setForm({ ...form, status: e.target.value as "active" | "inactive" })
+                  onValueChange={(v) =>
+                    setForm({ ...form, status: v as "active" | "inactive" })
                   }
-                  className="h-12 w-full rounded-xl border-2 border-transparent bg-input-fill px-4 text-[13.5px] outline-none focus-visible:border-[#51BFA7]/50 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-[#51BFA7]/15"
-                >
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
+                  options={[
+                    { value: "active", label: "Active" },
+                    { value: "inactive", label: "Inactive" },
+                  ]}
+                  size="lg"
+                  triggerClassName="border-2 border-transparent bg-input-fill"
+                />
               </Field>
             </div>
 

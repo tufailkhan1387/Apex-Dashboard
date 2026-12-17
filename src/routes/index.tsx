@@ -13,13 +13,13 @@ export const Route = createFileRoute("/")({
   },
   head: () => ({
     meta: [
-      { title: "AI Receptionist — AI phone receptionist for clinics" },
+      { title: "AI Receptionist for Clinics | ApexRCM Services" },
       {
         name: "description",
         content:
           "An AI phone receptionist that books from your real schedule with SMS OTP confirmation, plus a doctor portal for appointments, patients, records, reminders and billing.",
       },
-      { property: "og:title", content: "AI Receptionist — AI phone receptionist for clinics" },
+      { property: "og:title", content: "AI Receptionist for Clinics | ApexRCM Services" },
       {
         property: "og:description",
         content:

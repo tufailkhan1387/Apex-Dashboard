@@ -9,10 +9,12 @@ const NAV_LINKS = [
   { href: "#faq", label: "FAQ" },
 ] as const
 
+type NavHref = (typeof NAV_LINKS)[number]["href"]
+
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [activeHref, setActiveHref] = useState("#hero-banner")
+  const [activeHref, setActiveHref] = useState<NavHref>("#hero-banner")
   const [onContactPage, setOnContactPage] = useState(false)
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export default function Nav() {
     if (onContactPage) return
     const spy = () => {
       const y = window.scrollY + 120
-      let current = NAV_LINKS[0].href
+      let current: NavHref = NAV_LINKS[0].href
       for (const link of NAV_LINKS) {
         const section = document.querySelector<HTMLElement>(link.href)
         if (section && section.offsetTop <= y) current = link.href

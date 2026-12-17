@@ -15,7 +15,7 @@ const CARDS = [
     tone: "teal",
   },
   {
-    title: "Availability-aware scheduling",
+    title: "Availability aware scheduling",
     desc: "Open slots come directly from the calendar your clinic actually uses.",
     icon: CalendarDays,
     tone: "white",
@@ -40,7 +40,7 @@ const CARDS = [
   },
   {
     title: "Appointment management",
-    desc: "Track status, follow-ups, and the details that keep care moving.",
+    desc: "Track status, follow ups, and the details that keep care moving.",
     icon: CheckCircle2,
     tone: "white",
   },

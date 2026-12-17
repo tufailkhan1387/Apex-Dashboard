@@ -9,6 +9,7 @@ import {
   Panel,
 } from "@/components/ui/primitives";
 import { AddDoctorModal } from "@/components/admin/AddDoctorModal";
+import { PremiumSelect } from "@/components/ui/premium-select";
 import {
   adminApi,
   formatApiError,
@@ -271,19 +272,17 @@ function AdminDoctorsPage() {
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                className="h-11 rounded-xl border border-border bg-card px-3 text-[13px] font-semibold text-foreground outline-none focus:border-[#51BFA7] focus:ring-4 focus:ring-[#51BFA7]/20"
+              <PremiumSelect
                 value={specialty}
-                onChange={(e) => setSpecialty(e.target.value)}
+                onValueChange={setSpecialty}
+                options={[
+                  { value: "all", label: "All specialties" },
+                  ...specialtyOptions.map((name) => ({ value: name, label: name })),
+                ]}
                 aria-label="Filter by specialty"
-              >
-                <option value="all">All specialties</option>
-                {specialtyOptions.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+                size="md"
+                searchable
+              />
               <div className="inline-flex rounded-xl border border-border bg-muted/30 p-1">
                 {(["all", "active", "inactive"] as const).map((value) => (
                   <button

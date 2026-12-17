@@ -50,20 +50,28 @@ export function parseBillingCycleSlug(value: unknown): BillingCycleSlug | undefi
   return undefined;
 }
 
+/** Match catalog names like "Starter", "Starter (Monthly)", legacy "Professional". */
+export function planNameMatchesSlug(planName: string, plan: PlanSlug): boolean {
+  const name = planName.trim().toLowerCase();
+  if (!name) return false;
+  return PLAN_ALIASES[plan].some((alias) => {
+    if (name === alias) return true;
+    if (!name.startsWith(alias) || name.length === alias.length) return name === alias;
+    return /[\s(\-_–—/]/.test(name.charAt(alias.length));
+  });
+}
+
 export function findMatchingPlanId<
   T extends { id: string; name: string; billingCycle: string },
 >(plans: T[], plan: PlanSlug, cycle: BillingCycleSlug): T | undefined {
-  const aliases = PLAN_ALIASES[plan];
   const cycleKey = cycle === "yearly" ? "YEARLY" : "MONTHLY";
-  const exact = plans.find(
-    (row) =>
-      aliases.some((alias) => row.name.trim().toLowerCase() === alias) &&
-      row.billingCycle === cycleKey,
-  );
-  if (exact) return exact;
-  // Pilot is yearly-only — fall back to any Pilot row.
+  const byName = plans.filter((row) => planNameMatchesSlug(row.name, plan));
+  if (!byName.length) return undefined;
+
   if (plan === "pilot") {
-    return plans.find((row) => aliases.some((alias) => row.name.trim().toLowerCase() === alias));
+    const yearly = byName.filter((row) => row.billingCycle.toUpperCase() === "YEARLY");
+    return yearly[0] ?? byName[0];
   }
-  return undefined;
+
+  return byName.find((row) => row.billingCycle.toUpperCase() === cycleKey);
 }

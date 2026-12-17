@@ -9,6 +9,7 @@ import {
   Panel,
   SectionLabel,
 } from "@/components/ui/primitives";
+import { PremiumSelect } from "@/components/ui/premium-select";
 import {
   adminApi,
   formatApiError,
@@ -314,17 +315,16 @@ function AdminAppointmentDetails() {
               <EmptyNote>No open slots available for this doctor.</EmptyNote>
             ) : (
               <Field label="New open slot">
-                <select
-                  className="h-11 w-full rounded-xl border border-transparent bg-input-fill px-3.5 text-sm"
+                <PremiumSelect
+                  className="w-full"
                   value={slotId}
-                  onChange={(e) => setSlotId(e.target.value)}
-                >
-                  {slots.map((slot) => (
-                    <option key={slot.id} value={slot.id}>
-                      {slot.date} · {slot.time}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setSlotId}
+                  options={slots.map((slot) => ({
+                    value: slot.id,
+                    label: `${slot.date} · ${slot.time}`,
+                  }))}
+                  size="md"
+                />
               </Field>
             )}
 

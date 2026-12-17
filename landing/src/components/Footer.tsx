@@ -23,7 +23,7 @@ export default function Footer() {
               <img src="/images/apexrcm-logo.svg" alt="ApexRCM Services" />
             </a>
             <p>
-              AI phone receptionist for modern clinics — bookings, OTP confirmation, and practice
+              AI phone receptionist for modern clinics: bookings, OTP confirmation, and practice
               operations in one portal.
             </p>
           </div>

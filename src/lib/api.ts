@@ -964,6 +964,16 @@ export const adminApi = {
       authHeader(),
     );
   },
+  updateInquiryStage(
+    inquiryId: string,
+    stage: "New" | "Contacted" | "Qualified" | "Proposal" | "Won" | "Lost",
+  ) {
+    return request<{ success: boolean; inquiry: ApiInquiry }>(
+      `/api/admin/inquiries/${encodeURIComponent(inquiryId)}/stage`,
+      { method: "PATCH", body: JSON.stringify({ stage }) },
+      authHeader(),
+    );
+  },
   createDoctor(body: {
     fullName: string;
     email: string;
@@ -1977,12 +1987,32 @@ export type ApiDoctorNotification = {
   emergency?: ApiDoctorNotificationEmergency | null;
 };
 
+export type ApiAdminNotification = {
+  id: string;
+  title: string;
+  detail: string;
+  time: string;
+  kind: "inquiry";
+  eventType: string;
+  unread: boolean;
+  relatedId: string | null;
+  href: string | null;
+};
+
 /** Fired after the doctor views/marks notifications so AppShell can clear badges. */
 export const DOCTOR_NOTIFICATIONS_UPDATED_EVENT = "doctor-notifications-updated";
 
 export function notifyDoctorNotificationsUpdated() {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new Event(DOCTOR_NOTIFICATIONS_UPDATED_EVENT));
+}
+
+/** Fired after Super Admin marks inquiry notifications so AppShell can refresh badges. */
+export const ADMIN_NOTIFICATIONS_UPDATED_EVENT = "admin-notifications-updated";
+
+export function notifyAdminNotificationsUpdated() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(ADMIN_NOTIFICATIONS_UPDATED_EVENT));
 }
 
 export const doctorNotificationsApi = {
@@ -2003,6 +2033,30 @@ export const doctorNotificationsApi = {
   markOneRead(id: string) {
     return request<{ success: boolean; marked: number; id: string }>(
       `/api/doctor/notifications/${encodeURIComponent(id)}/read`,
+      { method: "POST", body: "{}" },
+      authHeader(),
+    );
+  },
+};
+
+export const adminNotificationsApi = {
+  list() {
+    return request<{ success: boolean; notifications: ApiAdminNotification[] }>(
+      "/api/admin/notifications",
+      { method: "GET" },
+      authHeader(),
+    );
+  },
+  markAllRead() {
+    return request<{ success: boolean; marked: number }>(
+      "/api/admin/notifications/read",
+      { method: "POST", body: "{}" },
+      authHeader(),
+    );
+  },
+  markOneRead(id: string) {
+    return request<{ success: boolean; marked: number; id: string; relatedId: string | null }>(
+      `/api/admin/notifications/${encodeURIComponent(id)}/read`,
       { method: "POST", body: "{}" },
       authHeader(),
     );
@@ -2150,6 +2204,18 @@ export const doctorSubscriptionApi = {
     return request<{ success: boolean; checkout: { url: string; sessionId: string } }>(
       "/api/doctor/subscription/checkout",
       { method: "POST", body: JSON.stringify({ planId, returnOrigin }) },
+      authHeader(),
+    );
+  },
+  /** Resolve Starter/Growth/Pilot (+ monthly/yearly) on the server, then open Checkout. */
+  checkoutByPlan(
+    plan: "starter" | "growth" | "pilot",
+    cycle: "monthly" | "yearly",
+    returnOrigin?: string,
+  ) {
+    return request<{ success: boolean; checkout: { url: string; sessionId: string } }>(
+      "/api/doctor/subscription/checkout",
+      { method: "POST", body: JSON.stringify({ plan, cycle, returnOrigin }) },
       authHeader(),
     );
   },

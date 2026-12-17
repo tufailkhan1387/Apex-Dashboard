@@ -38,6 +38,7 @@ import {
   Stethoscope,
   X,
 } from "lucide-react";
+import { PremiumSelect } from "@/components/ui/premium-select";
 import { cn } from "@/lib/utils";
 
 type ClinicPageTab =
@@ -1092,17 +1093,16 @@ function DoctorClinicPage() {
             </p>
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Receptionist language">
-                <select
+                <PremiumSelect
                   value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
-                  className="h-12 w-full rounded-xl border-2 border-transparent bg-input-fill px-4 text-[13.5px] outline-none focus-visible:border-[#51BFA7]/50 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-[#51BFA7]/15"
-                >
-                  {LANGUAGE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setLanguage}
+                  options={LANGUAGE_OPTIONS.map((opt) => ({
+                    value: opt.value,
+                    label: opt.label,
+                  }))}
+                  size="md"
+                  triggerClassName="border-2 border-transparent bg-input-fill"
+                />
               </Field>
               <Field
                 label="Voice ID (optional)"

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button, Field, Input, Textarea } from "@/components/ui/primitives";
+import { PremiumSelect } from "@/components/ui/premium-select";
 import {
   adminApi,
   doctorsApi,
@@ -252,11 +253,10 @@ export function AddDoctorModal({
                 </Field>
               </div>
               <Field label="Specialty" required>
-                <select
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700"
+                <PremiumSelect
+                  className="w-full"
                   value={form.specialtyId}
-                  onChange={(e) => {
-                    const id = e.target.value;
+                  onValueChange={(id) => {
                     const match = specialtyOptions.find((row) => row.id === id);
                     setForm((current) => ({
                       ...current,
@@ -264,14 +264,14 @@ export function AddDoctorModal({
                       specialty: match?.name || current.specialty,
                     }));
                   }}
-                >
-                  <option value="">Select specialty</option>
-                  {specialtyOptions.map((row) => (
-                    <option key={row.id} value={row.id}>
-                      {row.name}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "", label: "Select specialty" },
+                    ...specialtyOptions.map((row) => ({ value: row.id, label: row.name })),
+                  ]}
+                  placeholder="Select specialty"
+                  size="md"
+                  required
+                />
               </Field>
               <Field label="Or type specialty">
                 <Input
@@ -328,19 +328,15 @@ export function AddDoctorModal({
                 />
               </Field>
               <Field label="Consultation type">
-                <select
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700"
+                <PremiumSelect
+                  className="w-full"
                   value={form.consultationType}
-                  onChange={(e) =>
-                    setField("consultationType", e.target.value as FormState["consultationType"])
+                  onValueChange={(v) =>
+                    setField("consultationType", v as FormState["consultationType"])
                   }
-                >
-                  {CONSULTATION_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </select>
+                  options={CONSULTATION_TYPES.map((type) => ({ value: type, label: type }))}
+                  size="md"
+                />
               </Field>
               <Field label="Location">
                 <Input
@@ -428,14 +424,16 @@ export function AddDoctorModal({
               </Field>
               <div className="sm:col-span-2">
                 <Field label="Account status">
-                  <select
-                    className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700"
+                  <PremiumSelect
+                    className="w-full"
                     value={form.isActive ? "active" : "inactive"}
-                    onChange={(e) => setField("isActive", e.target.value === "active")}
-                  >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                  </select>
+                    onValueChange={(v) => setField("isActive", v === "active")}
+                    options={[
+                      { value: "active", label: "Active" },
+                      { value: "inactive", label: "Inactive" },
+                    ]}
+                    size="md"
+                  />
                 </Field>
               </div>
             </div>

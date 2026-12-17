@@ -8,6 +8,7 @@ import {
   Input,
   Panel,
 } from "@/components/ui/primitives";
+import { PremiumSelect } from "@/components/ui/premium-select";
 import {
   adminApi,
   authApi,
@@ -559,25 +560,29 @@ function UsersTab({
               className="h-10 rounded-xl pl-9"
             />
           </div>
-          <select
-            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 sm:w-auto"
+          <PremiumSelect
+            triggerClassName="w-full sm:w-auto"
             value={role}
-            onChange={(e) => setRole(e.target.value as typeof role)}
-          >
-            <option value="all">All roles</option>
-            <option value="doctor">Doctor</option>
-            <option value="clinic_staff">Clinic Staff</option>
-            <option value="admin">Super Admin</option>
-          </select>
-          <select
-            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 sm:w-auto"
+            onValueChange={(v) => setRole(v as typeof role)}
+            options={[
+              { value: "all", label: "All roles" },
+              { value: "doctor", label: "Doctor" },
+              { value: "clinic_staff", label: "Clinic Staff" },
+              { value: "admin", label: "Super Admin" },
+            ]}
+            size="sm"
+          />
+          <PremiumSelect
+            triggerClassName="w-full sm:w-auto"
             value={status}
-            onChange={(e) => setStatus(e.target.value as typeof status)}
-          >
-            <option value="all">All statuses</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
+            onValueChange={(v) => setStatus(v as typeof status)}
+            options={[
+              { value: "all", label: "All statuses" },
+              { value: "active", label: "Active" },
+              { value: "inactive", label: "Inactive" },
+            ]}
+            size="sm"
+          />
           <Button
             type="button"
             variant="outline"
@@ -716,13 +721,14 @@ function UsersTab({
                 />
               </Field>
               <Field label="System role" required>
-                <select
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700"
+                <PremiumSelect
+                  className="w-full"
                   value={form.role}
-                  onChange={() => setForm((f) => ({ ...f, role: "doctor" }))}
-                >
-                  <option value="doctor">Doctor</option>
-                </select>
+                  onValueChange={() => setForm((f) => ({ ...f, role: "doctor" }))}
+                  options={[{ value: "doctor", label: "Doctor" }]}
+                  size="md"
+                  required
+                />
               </Field>
             </div>
             <div className="mt-5 flex justify-end gap-2">

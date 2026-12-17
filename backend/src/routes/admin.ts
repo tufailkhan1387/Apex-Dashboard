@@ -2,6 +2,7 @@ import { Router } from "express";
 import { Role } from "@prisma/client";
 import { authenticate, requireRole } from "../middleware/auth.js";
 import * as adminController from "../controllers/admin.controller.js";
+import * as adminNotificationsController from "../controllers/admin-notifications.controller.js";
 import * as clinicSynthflowController from "../controllers/clinic-synthflow.controller.js";
 import * as inquiriesController from "../controllers/inquiries.controller.js";
 
@@ -10,8 +11,12 @@ export const adminRouter = Router();
 adminRouter.use(authenticate, requireRole(Role.SUPER_ADMIN));
 
 adminRouter.get("/stats", adminController.stats);
+adminRouter.get("/notifications", adminNotificationsController.listForAdmin);
+adminRouter.post("/notifications/read", adminNotificationsController.markAllReadForAdmin);
+adminRouter.post("/notifications/:id/read", adminNotificationsController.markOneReadForAdmin);
 adminRouter.get("/inquiries", inquiriesController.listInquiries);
 adminRouter.get("/inquiries/:inquiryId", inquiriesController.getInquiry);
+adminRouter.patch("/inquiries/:inquiryId/stage", inquiriesController.updateInquiryStage);
 adminRouter.get("/voice-calls", adminController.listVoiceCalls);
 adminRouter.get("/voice-calls/:callId/recording", adminController.streamVoiceCallRecording);
 adminRouter.get("/voice-calls/:callId", adminController.getVoiceCall);

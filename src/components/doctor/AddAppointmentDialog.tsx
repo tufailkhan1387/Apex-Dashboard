@@ -16,6 +16,7 @@ import {
   type ApiDoctorSlot,
 } from "@/lib/api";
 import { statusTone } from "@/lib/mock-data";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 
@@ -41,8 +42,8 @@ const emptyForm = (): FormState => ({
   status: "confirmed",
 });
 
-const selectClassName =
-  "h-12 w-full rounded-xl border-2 border-transparent bg-input-fill px-4 text-[13.5px] outline-none focus-visible:border-[#51BFA7]/50 focus-visible:ring-4 focus-visible:ring-[#51BFA7]/15";
+const formSelectTriggerClassName =
+  "border-2 border-transparent bg-input-fill";
 
 function isValidEmail(value: string) {
   if (!value) return true;
@@ -220,19 +221,18 @@ export function AddAppointmentDialog({
           </div>
 
           <Field label="Blood group">
-            <select
-              className={selectClassName}
+            <PremiumSelect
               value={form.bloodGroup}
-              onChange={(e) => setField("bloodGroup", e.target.value)}
+              onValueChange={(v) => setField("bloodGroup", v)}
+              options={[
+                { value: "", label: "Select blood group" },
+                ...BLOOD_GROUPS.map((group) => ({ value: group, label: group })),
+              ]}
+              placeholder="Select blood group"
+              size="md"
+              triggerClassName={formSelectTriggerClassName}
               required
-            >
-              <option value="">Select blood group</option>
-              {BLOOD_GROUPS.map((group) => (
-                <option key={group} value={group}>
-                  {group}
-                </option>
-              ))}
-            </select>
+            />
           </Field>
 
           {loading ? (
@@ -244,36 +244,28 @@ export function AddAppointmentDialog({
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Appointment date">
-                <select
-                  className={selectClassName}
+                <PremiumSelect
                   value={date}
-                  onChange={(e) => chooseDate(e.target.value)}
+                  onValueChange={chooseDate}
+                  options={dates.map((value) => ({ value, label: value }))}
+                  size="md"
+                  triggerClassName={formSelectTriggerClassName}
                   required
-                >
-                  {dates.map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
+                />
               </Field>
               <Field label="Available time slots">
-                <select
-                  className={selectClassName}
+                <PremiumSelect
                   value={slotId}
-                  onChange={(e) => setSlotId(e.target.value)}
+                  onValueChange={setSlotId}
+                  options={
+                    times.length === 0
+                      ? [{ value: "", label: "No times on this date", disabled: true }]
+                      : times.map((slot) => ({ value: slot.id, label: slot.time }))
+                  }
+                  size="md"
+                  triggerClassName={formSelectTriggerClassName}
                   required
-                >
-                  {times.length === 0 ? (
-                    <option value="">No times on this date</option>
-                  ) : (
-                    times.map((slot) => (
-                      <option key={slot.id} value={slot.id}>
-                        {slot.time}
-                      </option>
-                    ))
-                  )}
-                </select>
+                />
               </Field>
             </div>
           )}

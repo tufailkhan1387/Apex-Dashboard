@@ -37,10 +37,16 @@ const assignBodySchema = z.object({
   planId: z.string().min(1),
 });
 
-const checkoutBodySchema = z.object({
-  planId: z.string().min(1),
-  returnOrigin: z.string().trim().max(200).optional(),
-});
+const checkoutBodySchema = z
+  .object({
+    planId: z.string().trim().min(1).optional(),
+    plan: z.enum(["starter", "growth", "pilot", "professional"]).optional(),
+    cycle: z.enum(["monthly", "yearly"]).optional().default("monthly"),
+    returnOrigin: z.string().trim().max(200).optional(),
+  })
+  .refine((body) => Boolean(body.planId || body.plan), {
+    message: "planId or plan is required",
+  });
 
 const guestCheckoutBodySchema = z.object({
   plan: z.enum(["starter", "growth", "pilot", "professional"]),
@@ -210,9 +216,14 @@ export async function confirmCheckout(req: Request, res: Response, next: NextFun
 export async function startCheckout(req: Request, res: Response, next: NextFunction) {
   try {
     const body = checkoutBodySchema.parse(req.body);
+    let planId = body.planId;
+    if (!planId && body.plan) {
+      const matched = await subscriptionService.findLandingPlan(body.plan, body.cycle ?? "monthly");
+      planId = matched.id;
+    }
     const checkout = await subscriptionService.createCheckoutSession(
       req.user!.sub,
-      body.planId,
+      planId!,
       body.returnOrigin,
     );
     res.json({ success: true, checkout });

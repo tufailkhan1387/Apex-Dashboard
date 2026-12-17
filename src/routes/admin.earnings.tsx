@@ -19,6 +19,7 @@ import {
   Input,
   Panel,
 } from "@/components/ui/primitives";
+import { PremiumSelect } from "@/components/ui/premium-select";
 import {
   adminApi,
   formatApiError,
@@ -210,20 +211,16 @@ function AdminEarningsPage() {
         </div>
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:gap-2.5">
-          <select
-            className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm outline-none focus:border-[#51BFA7] sm:flex-none"
+          <PremiumSelect
+            triggerClassName="min-w-0 flex-1 sm:flex-none"
             value={range}
-            onChange={(e) => {
+            onValueChange={(v) => {
               setPage(1);
-              setRange(e.target.value as ApiEarningsRangeKey);
+              setRange(v as ApiEarningsRangeKey);
             }}
-          >
-            {RANGE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            options={RANGE_OPTIONS}
+            size="sm"
+          />
           {range === "custom" ? (
             <>
               <Input
@@ -533,33 +530,35 @@ function AdminEarningsPage() {
                     className="h-10 w-full rounded-xl pl-9 sm:w-[240px]"
                   />
                 </div>
-                <select
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 sm:w-auto"
+                <PremiumSelect
+                  triggerClassName="w-full sm:w-auto"
                   value={planId}
-                  onChange={(e) => {
+                  onValueChange={(v) => {
                     setPage(1);
-                    setPlanId(e.target.value);
+                    setPlanId(v);
                   }}
-                >
-                  <option value="all">All plans</option>
-                  {data.planBreakdown.map((plan) => (
-                    <option key={plan.planId} value={plan.planId}>
-                      {plan.planName}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700"
+                  options={[
+                    { value: "all", label: "All plans" },
+                    ...data.planBreakdown.map((plan) => ({
+                      value: plan.planId,
+                      label: plan.planName,
+                    })),
+                  ]}
+                  size="sm"
+                />
+                <PremiumSelect
                   value={status}
-                  onChange={(e) => {
+                  onValueChange={(v) => {
                     setPage(1);
-                    setStatus(e.target.value);
+                    setStatus(v);
                   }}
-                >
-                  <option value="all">Paid + refunded</option>
-                  <option value="PAID">Paid</option>
-                  <option value="REFUNDED">Refunded</option>
-                </select>
+                  options={[
+                    { value: "all", label: "Paid + refunded" },
+                    { value: "PAID", label: "Paid" },
+                    { value: "REFUNDED", label: "Refunded" },
+                  ]}
+                  size="sm"
+                />
                 <Button type="button" variant="outline" className="rounded-xl" onClick={applySearch}>
                   Search
                 </Button>

@@ -35,10 +35,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/primitives";
 import {
+  ADMIN_NOTIFICATIONS_UPDATED_EVENT,
+  adminNotificationsApi,
   DOCTOR_NOTIFICATIONS_UPDATED_EVENT,
   doctorNotificationsApi,
   doctorProfileApi,
+  notifyAdminNotificationsUpdated,
   notifyDoctorNotificationsUpdated,
+  type ApiAdminNotification,
   type ApiDoctorNotification,
 } from "@/lib/api";
 import {
@@ -143,7 +147,8 @@ export function AppShell({
   const [sidebarPrefReady, setSidebarPrefReady] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
-  const [notifications, setNotifications] = useState<ApiDoctorNotification[]>([]);
+  const [doctorNotifications, setDoctorNotifications] = useState<ApiDoctorNotification[]>([]);
+  const [adminNotifications, setAdminNotifications] = useState<ApiAdminNotification[]>([]);
   const [expandedNav, setExpandedNav] = useState<Record<string, boolean>>({});
   const accountRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -283,7 +288,7 @@ export function AppShell({
       try {
         const result = await doctorNotificationsApi.list();
         if (cancelled) return;
-        setNotifications(result.notifications);
+        setDoctorNotifications(result.notifications);
 
         const bookingIds = result.notifications
           .filter((note) => note.unread && isNewAppointmentNotification(note))
@@ -314,25 +319,85 @@ export function AppShell({
     };
   }, [session.role]);
 
-  const notificationsCount =
-    session.role === "doctor" ? notifications.filter((note) => note.unread).length : 0;
+  useEffect(() => {
+    if (session.role !== "admin") return;
+    let cancelled = false;
+
+    async function loadAdminNotifications(attempt = 0) {
+      try {
+        const result = await adminNotificationsApi.list();
+        if (cancelled) return;
+        setAdminNotifications(result.notifications);
+      } catch {
+        if (!cancelled && attempt < 1) {
+          window.setTimeout(() => {
+            void loadAdminNotifications(attempt + 1);
+          }, 1500);
+        }
+      }
+    }
+
+    void loadAdminNotifications();
+    const timer = window.setInterval(() => {
+      void loadAdminNotifications();
+    }, 15_000);
+    window.addEventListener("focus", loadAdminNotifications);
+    window.addEventListener(ADMIN_NOTIFICATIONS_UPDATED_EVENT, loadAdminNotifications);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", loadAdminNotifications);
+      window.removeEventListener(ADMIN_NOTIFICATIONS_UPDATED_EVENT, loadAdminNotifications);
+    };
+  }, [session.role]);
+
+  const shellNotifications =
+    session.role === "doctor"
+      ? doctorNotifications
+      : session.role === "admin"
+        ? adminNotifications
+        : [];
+  const notificationsCount = shellNotifications.filter((note) => note.unread).length;
   const notificationBadge = notificationsCount > 99 ? "99+" : String(notificationsCount);
   const hasUnreadNewAppointments =
     session.role === "doctor" &&
-    notifications.some((note) => note.unread && isNewAppointmentNotification(note));
+    doctorNotifications.some((note) => note.unread && isNewAppointmentNotification(note));
 
-  async function markNotificationRead(note: ApiDoctorNotification) {
+  async function markDoctorNotificationRead(note: ApiDoctorNotification) {
     if (!note.unread) return;
-    setNotifications((prev) =>
+    setDoctorNotifications((prev) =>
       prev.map((item) => (item.id === note.id ? { ...item, unread: false } : item)),
     );
     try {
       await doctorNotificationsApi.markOneRead(note.id);
       notifyDoctorNotificationsUpdated();
     } catch {
-      setNotifications((prev) =>
+      setDoctorNotifications((prev) =>
         prev.map((item) => (item.id === note.id ? { ...item, unread: true } : item)),
       );
+    }
+  }
+
+  async function openAdminNotification(note: ApiAdminNotification) {
+    if (note.unread) {
+      setAdminNotifications((prev) =>
+        prev.map((item) => (item.id === note.id ? { ...item, unread: false } : item)),
+      );
+      try {
+        await adminNotificationsApi.markOneRead(note.id);
+        notifyAdminNotificationsUpdated();
+      } catch {
+        setAdminNotifications((prev) =>
+          prev.map((item) => (item.id === note.id ? { ...item, unread: true } : item)),
+        );
+      }
+    }
+    setNotificationOpen(false);
+    if (note.relatedId) {
+      await navigate({
+        to: "/admin/inquiries/$inquiryId",
+        params: { inquiryId: note.relatedId },
+      });
     }
   }
 
@@ -696,66 +761,84 @@ export function AppShell({
                   <div className="border-b border-border px-5 py-4">
                     <h4 className="section-title text-[15px]">Notifications</h4>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Latest activity in your clinic
+                      {session.role === "admin"
+                        ? "New contact form and sales inquiries"
+                        : "Latest activity in your clinic"}
                     </p>
                   </div>
                   <div className="max-h-80 overflow-y-auto scrollbar-thin">
-                    {notifications.length === 0 ? (
+                    {shellNotifications.length === 0 ? (
                       <p className="px-5 py-6 text-sm text-muted-foreground">
                         No notifications yet.
                       </p>
                     ) : (
-                      notifications.slice(0, 6).map((note) => (
-                        <button
-                          key={note.id}
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            unlockNotificationAudio();
-                            void markNotificationRead(note);
-                          }}
-                          className={cn(
-                            "flex w-full gap-3 border-b border-border/60 px-5 py-3.5 text-left transition-colors hover:bg-muted/40 last:border-b-0",
-                            note.unread && "bg-primary/[0.03]",
-                          )}
-                        >
-                          <span
-                            className="mt-1.5 size-2 shrink-0 rounded-full"
-                            style={{
-                              backgroundColor: note.unread
-                                ? note.kind === "emergency" || note.eventType === "emergency"
-                                  ? "#E4605E"
-                                  : note.kind === "cancelled"
-                                    ? "#E4605E"
-                                    : note.kind === "changed"
-                                      ? "#B7791F"
-                                      : "#21468F"
-                                : "#CBD5E1",
+                      shellNotifications.slice(0, 6).map((note) => {
+                        const doctorNote =
+                          session.role === "doctor" ? (note as ApiDoctorNotification) : null;
+                        const adminNote =
+                          session.role === "admin" ? (note as ApiAdminNotification) : null;
+                        return (
+                          <button
+                            key={note.id}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              unlockNotificationAudio();
+                              if (adminNote) {
+                                void openAdminNotification(adminNote);
+                                return;
+                              }
+                              if (doctorNote) void markDoctorNotificationRead(doctorNote);
                             }}
-                          />
-                          <div className="min-w-0 flex-1">
-                            {note.kind === "emergency" || note.eventType === "emergency" ? (
-                              <p className="mb-0.5 text-[10px] font-bold uppercase tracking-wide text-red-700">
-                                Emergency Alert
+                            className={cn(
+                              "flex w-full gap-3 border-b border-border/60 px-5 py-3.5 text-left transition-colors hover:bg-muted/40 last:border-b-0",
+                              note.unread && "bg-primary/[0.03]",
+                            )}
+                          >
+                            <span
+                              className="mt-1.5 size-2 shrink-0 rounded-full"
+                              style={{
+                                backgroundColor: note.unread
+                                  ? doctorNote?.kind === "emergency" ||
+                                    doctorNote?.eventType === "emergency"
+                                    ? "#E4605E"
+                                    : doctorNote?.kind === "cancelled"
+                                      ? "#E4605E"
+                                      : doctorNote?.kind === "changed"
+                                        ? "#B7791F"
+                                        : "#21468F"
+                                  : "#CBD5E1",
+                              }}
+                            />
+                            <div className="min-w-0 flex-1">
+                              {doctorNote?.kind === "emergency" ||
+                              doctorNote?.eventType === "emergency" ? (
+                                <p className="mb-0.5 text-[10px] font-bold uppercase tracking-wide text-red-700">
+                                  Emergency Alert
+                                </p>
+                              ) : adminNote ? (
+                                <p className="mb-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+                                  New Inquiry
+                                </p>
+                              ) : null}
+                              <p
+                                className={cn(
+                                  "text-[13px] truncate text-foreground",
+                                  note.unread ? "font-semibold" : "font-medium text-foreground/80",
+                                )}
+                              >
+                                {note.title}
                               </p>
-                            ) : null}
-                            <p
-                              className={cn(
-                                "text-[13px] truncate text-foreground",
-                                note.unread ? "font-semibold" : "font-medium text-foreground/80",
-                              )}
-                            >
-                              {note.title}
-                            </p>
-                            <p className="mt-0.5 text-[12px] text-muted-foreground truncate">
-                              {note.emergency?.reason || note.detail}
-                            </p>
-                            <p className="mt-1 font-mono text-[10.5px] text-muted-foreground/80">
-                              {note.time}
-                            </p>
-                          </div>
-                        </button>
-                      ))
+                              <p className="mt-0.5 text-[12px] text-muted-foreground truncate">
+                                {doctorNote?.emergency?.reason || note.detail}
+                              </p>
+                              <p className="mt-1 font-mono text-[10.5px] text-muted-foreground/80">
+                                {note.time}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })
                     )}
                   </div>
                   {session.role === "doctor" ? (
@@ -767,6 +850,18 @@ export function AppShell({
                       >
                         <Button variant="soft" size="sm" className="w-full rounded-xl">
                           View all notifications
+                        </Button>
+                      </Link>
+                    </div>
+                  ) : session.role === "admin" ? (
+                    <div className="border-t border-border px-5 py-3 bg-muted/30">
+                      <Link
+                        to="/admin/inquiries"
+                        onClick={() => setNotificationOpen(false)}
+                        className="block"
+                      >
+                        <Button variant="soft" size="sm" className="w-full rounded-xl">
+                          View all inquiries
                         </Button>
                       </Link>
                     </div>

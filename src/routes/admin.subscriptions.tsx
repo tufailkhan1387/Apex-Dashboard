@@ -7,6 +7,7 @@ import {
   Input,
   Textarea,
 } from "@/components/ui/primitives";
+import { PremiumSelect } from "@/components/ui/premium-select";
 import {
   Users,
   Zap,
@@ -683,16 +684,19 @@ function AdminSubscriptionsPage() {
                       className="pointer-events-none absolute left-3.5 top-1/2 size-4.5 -translate-y-1/2 text-slate-400"
                       strokeWidth={2.1}
                     />
-                    <select
-                      className="!h-12 w-full rounded-2xl border border-border bg-slate-50/80 pl-11 pr-4 text-[14px] font-semibold text-slate-700 shadow-sm outline-none transition-all focus:border-[#51BFA7] focus:bg-white focus:ring-4 focus:ring-[#51BFA7]/20"
+                    <PremiumSelect
+                      className="w-full"
+                      triggerClassName="!rounded-2xl !bg-slate-50/80 pl-11 pr-4 text-[14px]"
                       value={form.billingCycle}
-                      onChange={(e) =>
-                        setForm({ ...form, billingCycle: e.target.value as ApiBillingCycle })
+                      onValueChange={(v) =>
+                        setForm({ ...form, billingCycle: v as ApiBillingCycle })
                       }
-                    >
-                      <option value="MONTHLY">Monthly</option>
-                      <option value="YEARLY">Yearly</option>
-                    </select>
+                      options={[
+                        { value: "MONTHLY", label: "Monthly" },
+                        { value: "YEARLY", label: "Yearly" },
+                      ]}
+                      size="lg"
+                    />
                   </div>
                 </Field>
 

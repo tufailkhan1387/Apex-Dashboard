@@ -673,3 +673,47 @@
   width: 100%;
   min-width: 0;
 }
+
+/* Clinic onboarding (/doctor/setup) — visual tokens only */
+.clinic-setup {
+  font-family: var(--font-body);
+}
+
+.clinic-setup h1,
+.clinic-setup h2,
+.clinic-setup .font-heading {
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+
+.clinic-setup label > span:first-child,
+.clinic-setup button {
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.clinic-setup input,
+.clinic-setup select,
+.clinic-setup textarea,
+.clinic-setup .font-body {
+  font-family: var(--font-body);
+}
+
+.clinic-setup input[type="checkbox"],
+.clinic-setup input[type="radio"],
+.clinic-setup .clinic-setup-check {
+  accent-color: var(--apex-teal);
+  color: var(--apex-teal);
+}
+
+.clinic-setup .clinic-setup-option:focus-visible {
+  border-color: var(--apex-teal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--apex-teal) 22%, transparent);
+}
+
+.clinic-setup input:focus-visible,
+.clinic-setup select:focus-visible,
+.clinic-setup textarea:focus-visible {
+  border-color: color-mix(in srgb, var(--apex-teal) 55%, transparent);
+  --tw-ring-color: color-mix(in srgb, var(--apex-teal) 15%, transparent);
+}

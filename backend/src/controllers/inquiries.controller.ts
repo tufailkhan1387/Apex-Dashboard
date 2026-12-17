@@ -127,3 +127,23 @@ export async function getInquiry(req: Request, res: Response, next: NextFunction
     next(error);
   }
 }
+
+const updateStageSchema = z.object({
+  stage: z.enum(["New", "Contacted", "Qualified", "Proposal", "Won", "Lost"], {
+    required_error: "Stage is required.",
+    invalid_type_error: "Invalid inquiry stage.",
+  }),
+});
+
+/** Super Admin PATCH — update inquiry stage. */
+export async function updateInquiryStage(req: Request, res: Response, next: NextFunction) {
+  try {
+    const inquiryId = String(req.params.inquiryId || "").trim();
+    if (!inquiryId) throw new AppError(400, "Inquiry id is required.");
+    const body = updateStageSchema.parse(req.body);
+    const inquiry = await inquiriesService.updateInquiryStage(inquiryId, body.stage);
+    res.json({ success: true, inquiry });
+  } catch (error) {
+    next(error);
+  }
+}

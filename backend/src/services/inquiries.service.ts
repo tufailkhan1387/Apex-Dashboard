@@ -1,4 +1,6 @@
 import { prisma } from "../lib/prisma.js";
+import { AppError } from "../utils/AppError.js";
+import { notifyAdminsOfNewInquiry } from "./admin-notifications.service.js";
 
 export type CreateInquiryInput = {
   fullName: string;
@@ -99,6 +101,12 @@ export async function createInquiry(input: CreateInquiryInput): Promise<PublicIn
     },
   });
 
+  try {
+    await notifyAdminsOfNewInquiry(row);
+  } catch (err) {
+    console.error("[inquiries] Failed to create admin notifications for inquiry", row.id, err);
+  }
+
   return toPublicInquiry(row);
 }
 
@@ -182,4 +190,27 @@ export async function listInquiries(params: {
 export async function getInquiryById(id: string): Promise<PublicInquiry | null> {
   const row = await prisma.inquiry.findUnique({ where: { id } });
   return row ? toPublicInquiry(row) : null;
+}
+
+/** Super Admin: update inquiry pipeline stage. */
+export async function updateInquiryStage(
+  id: string,
+  stage: (typeof INQUIRY_STAGES)[number],
+): Promise<PublicInquiry> {
+  if (!INQUIRY_STAGES.includes(stage)) {
+    throw new AppError(400, "Invalid inquiry stage.");
+  }
+
+  const existing = await prisma.inquiry.findUnique({ where: { id } });
+  if (!existing) throw new AppError(404, "Inquiry not found.");
+
+  if (existing.stage === stage) {
+    return toPublicInquiry(existing);
+  }
+
+  const row = await prisma.inquiry.update({
+    where: { id },
+    data: { stage },
+  });
+  return toPublicInquiry(row);
 }

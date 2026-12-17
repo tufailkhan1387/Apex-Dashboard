@@ -11,6 +11,7 @@ import {
   SectionLabel,
   Textarea,
 } from "@/components/ui/primitives";
+import { PremiumSelect } from "@/components/ui/premium-select";
 import {
   adminApi,
   doctorsApi,
@@ -402,17 +403,16 @@ function AdminDoctorDetails() {
 
           <Panel className="grid gap-3 p-4 sm:grid-cols-2">
             <Field label="Specialty">
-              <select
-                className="h-11 w-full rounded-xl border border-transparent bg-input-fill px-3.5 text-sm"
+              <PremiumSelect
+                className="w-full"
                 value={form.specialtyId}
-                onChange={(e) => updateField("specialtyId", e.target.value)}
-              >
-                {specialties.map((specialty) => (
-                  <option key={specialty.id} value={specialty.id}>
-                    {specialty.name}
-                  </option>
-                ))}
-              </select>
+                onValueChange={(v) => updateField("specialtyId", v)}
+                options={specialties.map((specialty) => ({
+                  value: specialty.id,
+                  label: specialty.name,
+                }))}
+                size="md"
+              />
             </Field>
             <Field label="Sub-specialty">
               <Input
@@ -430,17 +430,13 @@ function AdminDoctorDetails() {
               />
             </Field>
             <Field label="Consultation type">
-              <select
-                className="h-11 w-full rounded-xl border border-transparent bg-input-fill px-3.5 text-sm"
+              <PremiumSelect
+                className="w-full"
                 value={form.consultationType}
-                onChange={(e) => updateField("consultationType", e.target.value)}
-              >
-                {CONSULTATION_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
+                onValueChange={(v) => updateField("consultationType", v)}
+                options={CONSULTATION_TYPES.map((type) => ({ value: type, label: type }))}
+                size="md"
+              />
             </Field>
             <Field label="Hospital name">
               <Input value={form.clinic} onChange={(e) => updateField("clinic", e.target.value)} />

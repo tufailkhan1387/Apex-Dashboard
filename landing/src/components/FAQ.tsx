@@ -15,7 +15,7 @@ const FAQS = [
   },
   {
     q: "What's the difference between Starter and Growth?",
-    a: "Starter covers phone booking, OTP, reminders, dashboard, appointments, patients, and basic records. Growth adds follow-ups, patient timeline, SMS record requests, Stripe invoice links, team users, richer notifications, and My Clinic phone AI configuration.",
+    a: "Starter covers phone booking, OTP, reminders, dashboard, appointments, patients, and basic records. Growth adds follow ups, patient timeline, SMS record requests, Stripe invoice links, team users, richer notifications, and My Clinic phone AI configuration.",
   },
   {
     q: "Can we send appointment reminders and confirmations by email?",
@@ -51,7 +51,7 @@ export default function FAQ() {
                   <span className="apex-faq-num">{String(index + 1).padStart(2, "0")}</span>
                   <span className="apex-faq-label">{item.q}</span>
                   <span className="apex-faq-icon" aria-hidden>
-                    {open ? "−" : "+"}
+                    {open ? "×" : "+"}
                   </span>
                 </button>
                 {open ? (

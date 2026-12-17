@@ -91,7 +91,7 @@ export default function Hero() {
     try {
       await audio.play()
     } catch {
-      setError("Tap again to play the demo — browsers may require a direct interaction.")
+      setError("Tap again to play the demo. Browsers may require a direct interaction.")
     }
   }
 
@@ -135,7 +135,7 @@ export default function Hero() {
             </h1>
             <p className="apex-hero-desc">
               Answer patient calls, book from your real availability, and confirm visits with email
-              OTP — all managed through your doctor portal.
+              OTP, all managed through your doctor portal.
             </p>
           </div>
 
@@ -222,7 +222,7 @@ export default function Hero() {
                 </div>
                 <div className="apex-demo-meta">
                   <span>{formatTime(currentTime)}</span>
-                  <span>{duration ? formatTime(duration) : "–:––"}</span>
+                  <span>{duration ? formatTime(duration) : "0:00"}</span>
                 </div>
               </div>
             ) : null}
@@ -234,13 +234,14 @@ export default function Hero() {
       <section className="apex-laptop" id="hero-laptop">
         <div className="container apex-laptop-wrap">
           <img
-            src="/images/apex-dashboard-overview.png"
+            src="/images/apex-dashboard-overview.png?v=3"
             alt="ApexRCM doctor dashboard with appointments, trends, and insights"
             className="apex-laptop-img"
             id="hero-laptop-img"
-            width={1440}
-            height={900}
-            loading="lazy"
+            width={1024}
+            height={631}
+            decoding="async"
+            fetchPriority="high"
           />
         </div>
       </section>

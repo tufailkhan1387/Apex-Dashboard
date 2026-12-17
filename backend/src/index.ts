@@ -48,6 +48,8 @@ import * as subscriptionsController from "./controllers/subscriptions.controller
 import { alignDoctorTimeZones } from "./services/doctor-profile.service.js";
 import { startAppointmentReminderScheduler } from "./services/appointment-reminders.service.js";
 import { ensureDemoAccounts } from "./services/ensure-demo-accounts.service.js";
+import { ensureLandingPlans } from "./services/ensure-landing-plans.service.js";
+import { isStripeConfigured } from "./lib/stripe.js";
 import { clinicTimeZone } from "./utils/clinic-time.js";
 
 const app = express();
@@ -168,6 +170,17 @@ app.listen(env.PORT, () => {
   void alignDoctorTimeZones().catch((error) => {
     console.error("[clinic-time] Could not align doctor time zones:", error);
   });
+  if (isStripeConfigured()) {
+    void ensureLandingPlans()
+      .then(() => console.log("[stripe] Landing plans (Starter / Growth / Pilot) are ready"))
+      .catch((error) => {
+        console.error("[stripe] Could not ensure landing plans:", error);
+      });
+  } else {
+    console.warn(
+      "[stripe] STRIPE_SECRET_KEY is empty — pricing checkout and plan provisioning are disabled until keys are set.",
+    );
+  }
   console.log(`[stripe] Webhook URL: ${env.PUBLIC_API_URL.replace(/\/$/, "")}/api/webhooks/stripe`);
   console.log("[synthflow] Paste these into Synthflow → Deployment Settings → Phone:");
   console.log(`  Inbound Webhook URL: ${urls.inbound}`);

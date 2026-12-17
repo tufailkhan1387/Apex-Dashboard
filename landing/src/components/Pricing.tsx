@@ -56,7 +56,7 @@ const plans: Plan[] = [
     includes: "Everything in Starter, plus",
     features: [
       "2,500 AI call minutes",
-      "Follow-up scheduling",
+      "Follow up scheduling",
       "Patient timeline with clinical notes and prescriptions",
       "Medical record upload requests via email",
       "Appointment invoice links (Stripe)",

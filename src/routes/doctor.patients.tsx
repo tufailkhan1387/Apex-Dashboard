@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 export const Route = createFileRoute("/doctor/patients")({
   head: () => ({
@@ -526,24 +527,13 @@ function FilterSelect({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="relative w-full">
-      <select
-        value={label}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full appearance-none rounded-xl border-2 border-transparent bg-input-fill px-3.5 pr-9 text-[13.5px] font-semibold text-foreground transition-all focus-visible:border-[#51BFA7]/50 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-[#51BFA7]/15 focus-visible:outline-none"
-        style={{ boxShadow: "inset 0 1px 2px 0 rgba(15, 23, 42, 0.03)" }}
-      >
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground"
-        strokeWidth={2.5}
-      />
-    </div>
+    <PremiumSelect
+      value={label}
+      onValueChange={onChange}
+      options={options.map((o) => ({ value: o, label: o }))}
+      size="md"
+      triggerClassName="border-2 border-transparent bg-input-fill shadow-[inset_0_1px_2px_0_rgba(15,23,42,0.03)]"
+    />
   );
 }
 
@@ -728,32 +718,31 @@ function PatientFormModal({
               />
             </Field>
             <Field label="Blood group (optional)">
-              <select
+              <PremiumSelect
                 value={form.bloodGroup}
-                onChange={(e) => setField("bloodGroup", e.target.value)}
-                className="h-11 w-full rounded-xl border border-border bg-card px-3.5 text-[13.5px] text-foreground"
-              >
-                <option value="">Unknown</option>
-                {BLOOD_GROUPS.map((group) => (
-                  <option key={group} value={group}>
-                    {group}
-                  </option>
-                ))}
-              </select>
+                onValueChange={(v) => setField("bloodGroup", v)}
+                options={[
+                  { value: "", label: "Unknown" },
+                  ...BLOOD_GROUPS.map((group) => ({ value: group, label: group })),
+                ]}
+                size="md"
+              />
             </Field>
           </div>
 
           <Field label="Gender (optional)">
-            <select
+            <PremiumSelect
               value={form.gender}
-              onChange={(e) => setField("gender", e.target.value)}
-              className="h-11 w-full rounded-xl border border-border bg-card px-3.5 text-[13.5px] text-foreground"
-            >
-              <option value="">Select</option>
-              <option value="Female">Female</option>
-              <option value="Male">Male</option>
-              <option value="Other">Other</option>
-            </select>
+              onValueChange={(v) => setField("gender", v)}
+              options={[
+                { value: "", label: "Select" },
+                { value: "Female", label: "Female" },
+                { value: "Male", label: "Male" },
+                { value: "Other", label: "Other" },
+              ]}
+              placeholder="Select"
+              size="md"
+            />
           </Field>
 
           <Field label="Condition / reason (optional)">

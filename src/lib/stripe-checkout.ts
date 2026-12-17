@@ -1,7 +1,6 @@
 import { doctorSubscriptionApi } from "@/lib/api";
 import {
   clearPendingPlan,
-  findMatchingPlanId,
   type BillingCycleSlug,
   type PlanSlug,
 } from "@/lib/plan-selection";
@@ -15,17 +14,12 @@ export async function startStripeCheckoutForPlan(
   if (!catalog.stripeConfigured) {
     throw new Error("Billing is not configured yet. Ask Super Admin to add the Stripe keys.");
   }
-  const match = findMatchingPlanId(
-    catalog.plans.filter((row) => row.isActive),
+  const billing = plan === "pilot" ? "yearly" : cycle;
+  const result = await doctorSubscriptionApi.checkoutByPlan(
     plan,
-    cycle,
+    billing,
+    window.location.origin,
   );
-  if (!match) {
-    throw new Error(
-      `No matching ${plan} (${cycle}) plan is available yet. Choose a plan on the pricing page.`,
-    );
-  }
-  const result = await doctorSubscriptionApi.checkout(match.id, window.location.origin);
   clearPendingPlan();
   return result.checkout.url;
 }

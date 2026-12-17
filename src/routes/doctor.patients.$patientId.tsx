@@ -24,6 +24,7 @@ import {
   type ApiDoctorPatientFile,
 } from "@/lib/api";
 import { initials } from "@/lib/mock-data";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 export const Route = createFileRoute("/doctor/patients/$patientId")({
   head: () => ({
@@ -228,18 +229,19 @@ function PatientDetails() {
             <Panel className="space-y-3 p-4">
               <SectionLabel>Doctor note</SectionLabel>
               <Field label="Appointment">
-                <select
-                  className="h-11 w-full rounded-xl border border-transparent bg-input-fill px-3.5 text-sm"
+                <PremiumSelect
                   value={noteAppointmentId}
-                  onChange={(e) => setNoteAppointmentId(e.target.value)}
-                >
-                  <option value="">Not linked to a visit</option>
-                  {appointments.map((appointment) => (
-                    <option key={appointment.id} value={appointment.id}>
-                      {appointment.reference} · {appointment.date}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setNoteAppointmentId}
+                  options={[
+                    { value: "", label: "Not linked to a visit" },
+                    ...appointments.map((appointment) => ({
+                      value: appointment.id,
+                      label: `${appointment.reference} · ${appointment.date}`,
+                    })),
+                  ]}
+                  size="md"
+                  triggerClassName="border-transparent bg-input-fill text-sm font-medium"
+                />
               </Field>
               <Field label="Note">
                 <Textarea rows={4} value={noteBody} onChange={(e) => setNoteBody(e.target.value)} placeholder="Visit findings, plan, or follow-up instructions" />
@@ -255,18 +257,19 @@ function PatientDetails() {
             <Panel className="space-y-3 p-4">
               <SectionLabel>Prescription</SectionLabel>
               <Field label="Appointment">
-                <select
-                  className="h-11 w-full rounded-xl border border-transparent bg-input-fill px-3.5 text-sm"
+                <PremiumSelect
                   value={rxAppointmentId}
-                  onChange={(e) => setRxAppointmentId(e.target.value)}
-                >
-                  <option value="">Not linked to a visit</option>
-                  {appointments.map((appointment) => (
-                    <option key={appointment.id} value={appointment.id}>
-                      {appointment.reference} · {appointment.date}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setRxAppointmentId}
+                  options={[
+                    { value: "", label: "Not linked to a visit" },
+                    ...appointments.map((appointment) => ({
+                      value: appointment.id,
+                      label: `${appointment.reference} · ${appointment.date}`,
+                    })),
+                  ]}
+                  size="md"
+                  triggerClassName="border-transparent bg-input-fill text-sm font-medium"
+                />
               </Field>
               <Field label="Medication">
                 <Input value={rxMedication} onChange={(e) => setRxMedication(e.target.value)} placeholder="Medication name" />

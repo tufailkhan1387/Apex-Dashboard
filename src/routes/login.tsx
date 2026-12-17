@@ -9,6 +9,8 @@ import { getSession, homeForRole, saveAuth } from "@/lib/session";
 import { Eye, EyeOff, Mail, Lock, ArrowRight, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/login")({
+  // Session lives in localStorage — never SSR this screen (avoids shell/hydrate drift).
+  ssr: false,
   beforeLoad: () => {
     if (typeof window === "undefined") return;
     const session = getSession();

@@ -146,6 +146,7 @@ model User {
   medicalRecords       PatientMedicalRecord[]
   activities           PatientActivity[]
   doctorNotifications  DoctorNotification[] @relation("DoctorNotifications")
+  adminNotifications   AdminNotification[]  @relation("AdminNotifications")
   voiceCallsAsPatient  VoiceCall[] @relation("PatientVoiceCalls")
   voiceCallsAsDoctor   VoiceCall[] @relation("DoctorVoiceCalls")
   patientRecordRequests RecordRequest[] @relation("PatientRecordRequests")
@@ -685,6 +686,26 @@ model DoctorNotification {
   @@index([doctorUserId, occurredAt])
   @@index([doctorUserId, readAt])
   @@map("doctor_notifications")
+}
+
+/** Super Admin in-app alerts (e.g. new Contact Form inquiries). */
+model AdminNotification {
+  id          String    @id @default(cuid())
+  adminUserId String
+  adminUser   User      @relation("AdminNotifications", fields: [adminUserId], references: [id], onDelete: Cascade)
+  kind        String
+  eventType   String
+  title       String
+  detail      String
+  relatedId   String?
+  occurredAt  DateTime
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([adminUserId, eventType, relatedId])
+  @@index([adminUserId, occurredAt])
+  @@index([adminUserId, readAt])
+  @@map("admin_notifications")
 }
 
 model VoiceCall {

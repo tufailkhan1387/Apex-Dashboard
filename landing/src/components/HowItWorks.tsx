@@ -9,13 +9,6 @@ const STEPS = [
 export default function HowItWorks() {
   return (
     <section className="apex-workflow" id="workflow">
-      <img
-        className="apex-workflow-rings"
-        src="/images/rings.webp"
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-      />
       <div className="container">
         <div className="apex-section-head">
           <h2>From first ring to confirmed visit</h2>

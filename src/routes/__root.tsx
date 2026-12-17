@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
+  ClientOnly,
   createRootRouteWithContext,
   useRouter,
   HeadContent,
@@ -139,8 +140,14 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      {/* SPA shell only dehydrates `__root__` (empty route slot). ClientOnly keeps
+          the first client paint empty to match that HTML, then mounts the matched
+          route as a post-hydration update — avoids React #418 on /login and /doctor.
+          See TanStack/router#8473. */}
+      <ClientOnly fallback={null}>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+      </ClientOnly>
     </QueryClientProvider>
   );
 }

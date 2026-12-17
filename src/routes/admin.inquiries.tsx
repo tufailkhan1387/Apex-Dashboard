@@ -8,6 +8,7 @@ import {
   PageHeader,
   Panel,
 } from "@/components/ui/primitives";
+import { PremiumSelect } from "@/components/ui/premium-select";
 import {
   adminApi,
   formatApiError,
@@ -162,20 +163,21 @@ function AdminInquiriesPage() {
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                className="h-11 rounded-xl border border-border bg-card px-3 text-[13px] font-semibold text-foreground outline-none focus:border-[#51BFA7] focus:ring-4 focus:ring-[#51BFA7]/20"
+              <PremiumSelect
                 value={source}
-                onChange={(e) => {
-                  const next = e.target.value as SourceFilter;
+                onValueChange={(v) => {
+                  const next = v as SourceFilter;
                   setSource(next);
                   void load(appliedQ, stage, next);
                 }}
+                options={[
+                  { value: "all", label: "All sources" },
+                  { value: "Web Form", label: "Web Form" },
+                  { value: "AI Call", label: "AI Call" },
+                ]}
                 aria-label="Filter by source"
-              >
-                <option value="all">All sources</option>
-                <option value="Web Form">Web Form</option>
-                <option value="AI Call">AI Call</option>
-              </select>
+                size="md"
+              />
               <Button type="button" className="!h-11 rounded-xl" onClick={runSearch}>
                 Search
               </Button>

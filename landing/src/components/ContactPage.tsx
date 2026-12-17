@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react"
 import Nav from "./Nav"
 import Footer from "./Footer"
+import { PremiumSelect } from "./PremiumSelect"
 import { submitContactInquiry } from "../lib/app"
 
 const ROLE_OPTIONS = [
@@ -23,7 +24,7 @@ const SPECIALTY_OPTIONS = [
   "Obstetrics & Gynecology",
   "Psychiatry",
   "Dentistry",
-  "Other / Multi-specialty",
+  "Other / Multi specialty",
 ] as const
 
 const COUNTRY_OPTIONS = [
@@ -283,21 +284,17 @@ export default function ContactPage() {
                   <label htmlFor="contact-role">
                     Your Role <span className="contact-required">*</span>
                   </label>
-                  <select
+                  <PremiumSelect
                     id="contact-role"
                     name="role"
                     value={form.role}
-                    onChange={(e) => updateField("role", e.target.value)}
+                    onValueChange={(v) => updateField("role", v)}
+                    placeholder="Select your role"
+                    required
                     aria-invalid={Boolean(errors.role)}
                     aria-describedby={errors.role ? "contact-role-error" : undefined}
-                  >
-                    <option value="">Select your role</option>
-                    {ROLE_OPTIONS.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
+                    options={ROLE_OPTIONS.map((option) => ({ value: option, label: option }))}
+                  />
                   {errors.role ? (
                     <p className="contact-error" id="contact-role-error">
                       {errors.role}
@@ -309,21 +306,18 @@ export default function ContactPage() {
                   <label htmlFor="contact-specialty">
                     Medical Specialty <span className="contact-required">*</span>
                   </label>
-                  <select
+                  <PremiumSelect
                     id="contact-specialty"
                     name="specialty"
                     value={form.specialty}
-                    onChange={(e) => updateField("specialty", e.target.value)}
+                    onValueChange={(v) => updateField("specialty", v)}
+                    placeholder="Select a specialty"
+                    required
+                    searchable
                     aria-invalid={Boolean(errors.specialty)}
                     aria-describedby={errors.specialty ? "contact-specialty-error" : undefined}
-                  >
-                    <option value="">Select a specialty</option>
-                    {SPECIALTY_OPTIONS.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
+                    options={SPECIALTY_OPTIONS.map((option) => ({ value: option, label: option }))}
+                  />
                   {errors.specialty ? (
                     <p className="contact-error" id="contact-specialty-error">
                       {errors.specialty}
@@ -335,21 +329,18 @@ export default function ContactPage() {
                   <label htmlFor="contact-country">
                     Country <span className="contact-required">*</span>
                   </label>
-                  <select
+                  <PremiumSelect
                     id="contact-country"
                     name="country"
                     value={form.country}
-                    onChange={(e) => updateField("country", e.target.value)}
+                    onValueChange={(v) => updateField("country", v)}
+                    placeholder="Select a country"
+                    required
+                    searchable
                     aria-invalid={Boolean(errors.country)}
                     aria-describedby={errors.country ? "contact-country-error" : undefined}
-                  >
-                    <option value="">Select a country</option>
-                    {COUNTRY_OPTIONS.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
+                    options={COUNTRY_OPTIONS.map((option) => ({ value: option, label: option }))}
+                  />
                   {errors.country ? (
                     <p className="contact-error" id="contact-country-error">
                       {errors.country}
@@ -361,21 +352,17 @@ export default function ContactPage() {
                   <label htmlFor="contact-inquiry-type">
                     Inquiry Type <span className="contact-required">*</span>
                   </label>
-                  <select
+                  <PremiumSelect
                     id="contact-inquiry-type"
                     name="inquiryType"
                     value={form.inquiryType}
-                    onChange={(e) => updateField("inquiryType", e.target.value)}
+                    onValueChange={(v) => updateField("inquiryType", v)}
+                    placeholder="Select inquiry type"
+                    required
                     aria-invalid={Boolean(errors.inquiryType)}
                     aria-describedby={errors.inquiryType ? "contact-inquiry-type-error" : undefined}
-                  >
-                    <option value="">Select inquiry type</option>
-                    {INQUIRY_OPTIONS.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
+                    options={INQUIRY_OPTIONS.map((option) => ({ value: option, label: option }))}
+                  />
                   {errors.inquiryType ? (
                     <p className="contact-error" id="contact-inquiry-type-error">
                       {errors.inquiryType}

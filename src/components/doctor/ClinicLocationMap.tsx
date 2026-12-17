@@ -176,11 +176,11 @@ export function ClinicLocationMap({
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-[#E0ECF1] bg-[#EEF6F7]/50 p-4">
+    <div className="space-y-3 rounded-xl border border-border bg-muted/50 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-[12.5px] font-semibold text-slate-800">Map location</p>
-          <p className="mt-0.5 text-[12px] text-slate-500">
+          <p className="font-body text-[12.5px] font-semibold text-foreground">Map location</p>
+          <p className="mt-0.5 font-body text-[12px] font-normal text-muted-foreground">
             Search for the clinic, then drag the pin to fine-tune. Optional for virtual clinics.
           </p>
         </div>
@@ -230,19 +230,19 @@ export function ClinicLocationMap({
 
           <div
             ref={mapHostRef}
-            className="h-[280px] w-full overflow-hidden rounded-xl border border-[#E0ECF1] bg-slate-100"
+            className="h-[280px] w-full overflow-hidden rounded-xl border border-border bg-muted"
           />
 
           {status === "loading" ? (
-            <p className="text-[12.5px] text-muted-foreground">Loading Google Maps…</p>
+            <p className="font-body text-[12.5px] text-muted-foreground">Loading Google Maps…</p>
           ) : null}
-          {error ? <p className="text-[12.5px] text-destructive">{error}</p> : null}
+          {error ? <p className="font-body text-[12.5px] text-destructive">{error}</p> : null}
 
-          <div className="flex flex-wrap items-center gap-3 text-[12.5px] text-slate-600">
+          <div className="flex flex-wrap items-center gap-3 font-body text-[12.5px] text-muted-foreground">
             {hasPin ? (
               <>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[12px]">
-                  <MapPin className="size-3.5 text-[#21468F]" />
+                <span className="inline-flex items-center gap-1.5 font-mono text-[12px] text-foreground">
+                  <MapPin className="size-3.5 text-primary" />
                   {latitude!.toFixed(6)}, {longitude!.toFixed(6)}
                 </span>
                 {directionsUrl ? (
@@ -250,7 +250,7 @@ export function ClinicLocationMap({
                     href={directionsUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 font-semibold text-[#21468F] hover:underline"
+                    className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline"
                   >
                     <ExternalLink className="size-3.5" />
                     Open patient directions

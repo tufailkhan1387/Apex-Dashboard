@@ -10,6 +10,7 @@ import {
   SectionLabel,
   Textarea,
 } from "@/components/ui/primitives";
+import { PremiumSelect } from "@/components/ui/premium-select";
 import { adminApi, formatApiError, type ApiInquiry } from "@/lib/api";
 import { ArrowLeft } from "lucide-react";
 
@@ -19,6 +20,17 @@ export const Route = createFileRoute("/admin/inquiries/$inquiryId")({
   }),
   component: AdminInquiryDetails,
 });
+
+const INQUIRY_STAGES = [
+  "New",
+  "Contacted",
+  "Qualified",
+  "Proposal",
+  "Won",
+  "Lost",
+] as const;
+
+type InquiryStage = (typeof INQUIRY_STAGES)[number];
 
 function formatReceived(iso?: string) {
   if (!iso) return "—";
@@ -54,13 +66,18 @@ function AdminInquiryDetails() {
   const { inquiryId } = Route.useParams();
   const [inquiry, setInquiry] = useState<ApiInquiry | null>(null);
   const [error, setError] = useState("");
+  const [stageError, setStageError] = useState("");
+  const [stageSuccess, setStageSuccess] = useState("");
   const [loading, setLoading] = useState(true);
+  const [savingStage, setSavingStage] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
       setLoading(true);
       setError("");
+      setStageError("");
+      setStageSuccess("");
       try {
         const result = await adminApi.getInquiry(inquiryId);
         if (!cancelled) setInquiry(result.inquiry);
@@ -78,6 +95,22 @@ function AdminInquiryDetails() {
       cancelled = true;
     };
   }, [inquiryId]);
+
+  async function onStageChange(nextStage: InquiryStage) {
+    if (!inquiry || nextStage === inquiry.stage || savingStage) return;
+    setSavingStage(true);
+    setStageError("");
+    setStageSuccess("");
+    try {
+      const result = await adminApi.updateInquiryStage(inquiry.id, nextStage);
+      setInquiry(result.inquiry);
+      setStageSuccess(`Stage updated to ${result.inquiry.stage}.`);
+    } catch (err) {
+      setStageError(formatApiError(err, "Unable to update inquiry stage."));
+    } finally {
+      setSavingStage(false);
+    }
+  }
 
   return (
     <>
@@ -156,6 +189,26 @@ function AdminInquiryDetails() {
                     {inquiry.stage}
                   </Badge>
                 </div>
+                <div className="mt-3">
+                  <PremiumSelect
+                    className="mt-1 w-full"
+                    value={inquiry.stage}
+                    disabled={savingStage}
+                    onValueChange={(v) => void onStageChange(v as InquiryStage)}
+                    options={INQUIRY_STAGES.map((stage) => ({ value: stage, label: stage }))}
+                    aria-label="Update stage"
+                    size="md"
+                  />
+                </div>
+                {savingStage ? (
+                  <p className="mt-2 text-[12px] text-muted-foreground">Saving stage…</p>
+                ) : null}
+                {stageSuccess ? (
+                  <p className="mt-2 text-[12px] font-medium text-emerald-700">{stageSuccess}</p>
+                ) : null}
+                {stageError ? (
+                  <p className="mt-2 text-[12px] font-medium text-rose-700">{stageError}</p>
+                ) : null}
               </div>
               <div>
                 <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">

@@ -2,6 +2,12 @@ import type Stripe from "stripe";
 import { Role, type BillingCycle, type Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { env } from "../config/env.js";
+import {
+  landingPlanDisplayName,
+  normalizeLandingPlanSlug,
+  pickMatchingLandingPlan,
+  resolveLandingBillingCycle,
+} from "../lib/landing-plans.js";
 import { getStripe, isStripeConfigured } from "../lib/stripe.js";
 import { AppError } from "../utils/AppError.js";
 import { mapStripeStatus, toPublicPlan, toPublicSubscription } from "./subscription.mapper.js";
@@ -509,35 +515,37 @@ function checkoutReturnOrigin(requested?: string) {
   return resolveCheckoutReturnOrigin(requested);
 }
 
-const LANDING_PLAN_NAMES: Record<string, string> = {
-  starter: "Starter",
-  growth: "Growth",
-  professional: "Growth",
-  pilot: "Pilot",
-};
-
 export async function findLandingPlan(planSlug: string, cycleSlug: string) {
-  const name = LANDING_PLAN_NAMES[planSlug.trim().toLowerCase()];
-  if (!name) throw new AppError(400, "Unknown plan");
-  const cycle: BillingCycle =
-    planSlug.trim().toLowerCase() === "pilot"
-      ? "YEARLY"
-      : cycleSlug.trim().toLowerCase() === "yearly" ||
-          cycleSlug.trim().toLowerCase() === "year" ||
-          cycleSlug.trim().toLowerCase() === "annual"
-        ? "YEARLY"
-        : "MONTHLY";
+  const slug = normalizeLandingPlanSlug(planSlug);
+  if (!slug) throw new AppError(400, "Unknown plan");
+  const cycle = resolveLandingBillingCycle(slug, cycleSlug);
+  const label = landingPlanDisplayName(slug);
 
-  const plan = await prisma.subscriptionPlan.findFirst({
-    where: {
-      isActive: true,
-      billingCycle: cycle,
-      name: { equals: name, mode: "insensitive" },
-    },
-    orderBy: { sortOrder: "asc" },
-  });
+  const loadActive = () =>
+    prisma.subscriptionPlan.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { amountCents: "asc" }],
+    });
+
+  let plan = pickMatchingLandingPlan(await loadActive(), slug, cycle);
+
+  // First checkout after deploy often has no catalog rows — create Stripe prices + DB plans.
+  if (!plan && isStripeConfigured()) {
+    try {
+      const { ensureLandingPlans } = await import("./ensure-landing-plans.service.js");
+      await ensureLandingPlans();
+      plan = pickMatchingLandingPlan(await loadActive(), slug, cycle);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : "Unable to provision landing plans";
+      throw new AppError(503, `Could not provision ${label} plan in Stripe: ${detail}`);
+    }
+  }
+
   if (!plan) {
-    throw new AppError(404, `No active ${name} (${cycle.toLowerCase()}) plan is available`);
+    throw new AppError(
+      404,
+      `No active ${label} (${cycle.toLowerCase()}) plan is available. Add STRIPE_SECRET_KEY and publish Starter, Growth, and Pilot in Billing (or run npm run ensure:landing-plans).`,
+    );
   }
   return plan;
 }

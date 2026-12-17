@@ -98,8 +98,8 @@ export function rememberPendingPlan(plan: LandingPlanSlug, cycle: LandingBilling
 
 /**
  * Open Stripe Checkout for a landing plan (monthly or yearly).
- * Logged-in doctors use the authenticated checkout; everyone else uses guest checkout
- * (no /signup?plan=… redirect).
+ * Logged-in doctors use authenticated checkout (server resolves plan → Stripe Price).
+ * Everyone else uses guest checkout (no /signup?plan=… redirect).
  */
 export async function openStripeCheckoutForPlan(
   plan: LandingPlanSlug,
@@ -112,37 +112,17 @@ export async function openStripeCheckoutForPlan(
   const role = doctorSessionRole()
 
   if (token && role === "doctor") {
-    const plansRes = await fetch(`${API_BASE}/api/doctor/subscription/plans`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-    const plansBody = (await plansRes.json().catch(() => ({}))) as {
-      success?: boolean
-      plans?: Array<{ id: string; name: string; billingCycle: string; isActive: boolean }>
-      message?: string
-    }
-    if (!plansRes.ok || !plansBody.plans) {
-      throw new Error(plansBody.message || "Unable to load plans for checkout.")
-    }
-
-    const cycleKey = billing === "yearly" ? "YEARLY" : "MONTHLY"
-    const aliases = plan === "growth" ? ["growth", "professional"] : [plan]
-    const match = plansBody.plans.find(
-      (row) =>
-        row.isActive &&
-        aliases.some((a) => row.name.trim().toLowerCase() === a) &&
-        (plan === "pilot" || row.billingCycle === cycleKey),
-    )
-    if (!match) {
-      throw new Error(`No matching ${plan} (${billing}) plan is available yet.`)
-    }
-
     const checkoutRes = await fetch(`${API_BASE}/api/doctor/subscription/checkout`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ planId: match.id, returnOrigin: window.location.origin }),
+      body: JSON.stringify({
+        plan,
+        cycle: billing,
+        returnOrigin: window.location.origin,
+      }),
     })
     const checkoutBody = (await checkoutRes.json().catch(() => ({}))) as {
       success?: boolean
@@ -150,7 +130,13 @@ export async function openStripeCheckoutForPlan(
       message?: string
     }
     if (!checkoutRes.ok || !checkoutBody.checkout?.url) {
-      throw new Error(checkoutBody.message || "Unable to start Stripe checkout.")
+      const raw = checkoutBody.message || "Unable to start Stripe checkout."
+      if (/prisma|database|authentication failed/i.test(raw)) {
+        throw new Error(
+          "Billing database is unavailable. Check DATABASE_URL and restart the API.",
+        )
+      }
+      throw new Error(raw)
     }
     window.location.assign(checkoutBody.checkout.url)
     return
@@ -171,7 +157,14 @@ export async function openStripeCheckoutForPlan(
     message?: string
   }
   if (!res.ok || !body.checkout?.url) {
-    throw new Error(body.message || "Unable to start Stripe checkout.")
+    const raw = body.message || "Unable to start Stripe checkout."
+    // Don't surface raw Prisma/stack dumps on the pricing page.
+    if (/prisma|database|authentication failed/i.test(raw)) {
+      throw new Error(
+        "Billing database is unavailable. Check DATABASE_URL and restart the API.",
+      )
+    }
+    throw new Error(raw)
   }
   window.location.assign(body.checkout.url)
 }

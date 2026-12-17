@@ -6,6 +6,8 @@ import { DoctorAccessContext } from "@/lib/doctor-access";
 import { clearSession, getSession, type Session } from "@/lib/session";
 
 export const Route = createFileRoute("/doctor")({
+  // Auth + access gate read localStorage / browser APIs — keep this tree client-only.
+  ssr: false,
   beforeLoad: () => {
     if (typeof window === "undefined") return;
     const session = getSession();
@@ -44,7 +46,9 @@ function isClinicalPath(pathname: string) {
 function DoctorLayout() {
   const router = useRouter();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [session, setSession] = useState<Session | null>(() => getSession());
+  // Start null so the first client render never disagrees with a server/shell pass
+  // that cannot read localStorage. Session is applied in the effect below.
+  const [session, setSession] = useState<Session | null>(null);
   const [access, setAccess] = useState<ApiDoctorAccess | null>(null);
   const [gateError, setGateError] = useState("");
 

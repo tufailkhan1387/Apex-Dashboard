@@ -13,6 +13,7 @@ import {
   type SmsPreferences,
 } from "@/lib/api";
 import { patchSession } from "@/lib/session";
+import { PremiumSelect } from "@/components/ui/premium-select";
 
 export const Route = createFileRoute("/doctor/settings")({
   head: () => ({
@@ -28,9 +29,6 @@ export const Route = createFileRoute("/doctor/settings")({
 });
 
 type Tab = "general" | "notifications" | "security" | "emergency";
-
-const SELECT_CLASS =
-  "h-11 w-full rounded-xl border border-border bg-card px-3 text-[13.5px] font-medium text-foreground outline-none focus:ring-2 focus:ring-[#51BFA7]/25";
 
 const SMS_OPTIONS: { key: keyof SmsPreferences; title: string; description: string }[] = [
   {
@@ -447,17 +445,17 @@ function DoctorSettingsPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Clinic country" required>
-              <select
+              <PremiumSelect
                 value={emergencyCountryCode}
-                onChange={(event) => onEmergencyCountryChange(event.target.value)}
-                className={SELECT_CLASS}
-              >
-                {emergencyCountries.map((country) => (
-                  <option key={country.code} value={country.code}>
-                    {country.name}
-                  </option>
-                ))}
-              </select>
+                onValueChange={onEmergencyCountryChange}
+                options={emergencyCountries.map((country) => ({
+                  value: country.code,
+                  label: country.name,
+                }))}
+                size="md"
+                searchable
+                required
+              />
             </Field>
             <Field
               label="Emergency number"
@@ -481,21 +479,20 @@ function DoctorSettingsPage() {
               required
               hint="Clinic doctor and active authorized team members from your clinic records."
             >
-              <select
+              <PremiumSelect
                 value={emergencyRecipientUserId}
-                onChange={(event) => setEmergencyRecipientUserId(event.target.value)}
-                className={SELECT_CLASS}
-              >
-                {emergencyRecipients.length === 0 ? (
-                  <option value="">No eligible recipients</option>
-                ) : (
-                  emergencyRecipients.map((recipient) => (
-                    <option key={recipient.userId} value={recipient.userId}>
-                      {recipient.fullName} — {recipient.roleLabel}
-                    </option>
-                  ))
-                )}
-              </select>
+                onValueChange={setEmergencyRecipientUserId}
+                options={
+                  emergencyRecipients.length === 0
+                    ? [{ value: "", label: "No eligible recipients" }]
+                    : emergencyRecipients.map((recipient) => ({
+                        value: recipient.userId,
+                        label: `${recipient.fullName} — ${recipient.roleLabel}`,
+                      }))
+                }
+                size="md"
+                required
+              />
             </Field>
           </div>
           <div className="mt-5 flex justify-end">
