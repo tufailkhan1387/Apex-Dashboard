@@ -1,0 +1,76 @@
+name: Deploy to dashboard.apexrcmservices.com
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two deploys at once, and never kill one halfway.
+concurrency:
+  group: deploy-apex-dashboard
+  cancel-in-progress: false
+
+env:
+  BASE_DIR: /home/limiria/dashboard.apexrcmservices.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+
+      - name: Build frontend
+        env:
+          VITE_API_URL: https://dashboard.apexrcmservices.com/backend
+          VITE_LANDING_URL: https://dashboard.apexrcmservices.com
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+        run: |
+          npm ci
+          npm run build
+          test -f dist/index.html
+          test -f dist/.htaccess
+
+      - name: Build backend
+        working-directory: backend
+        run: |
+          npm ci
+          npx prisma generate
+          npm run build
+
+      - name: Package
+        run: |
+          mkdir -p stage/backend
+          cp -r dist stage/frontend
+          cp -r backend/dist backend/prisma backend/package.json backend/package-lock.json backend/ecosystem.config.cjs stage/backend/
+          cp .github/deploy-remote.sh stage/
+          tar -C stage -czf release.tgz .
+
+      - name: Deploy
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy; printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts)
+          remote() { ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "$TARGET" "$@"; }
+          remote "rm -rf $BASE_DIR/stage && mkdir -m 700 $BASE_DIR/stage && tar --no-same-permissions -C $BASE_DIR/stage -xzf -" < release.tgz
+          remote "bash -l $BASE_DIR/stage/deploy-remote.sh" < /dev/null
+
+      - name: Check public URLs
+        run: |
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null https://dashboard.apexrcmservices.com/
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors https://dashboard.apexrcmservices.com/backend/api/health
